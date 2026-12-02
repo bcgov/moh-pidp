@@ -24,7 +24,7 @@ public class BcProviderCreateTests : InMemoryDbTest
     [MemberData(nameof(LicenceTestCases))]
     public async Task CreateBCProvider_VaryingLicenceStatus_ProviderCreatedMatchingFlags(PlrStandingsDigest plrStanding, bool expectedMd, bool expectedRnp)
     {
-        var expectedPassword = "p4ssw@rD";
+        var expectedInput = Guid.NewGuid().ToString();
         var expectedHpdid = "AnHpdid1123123";
         var expectedNewUserId = Guid.NewGuid();
         var party = this.CreateEligibleParty(expectedHpdid);
@@ -48,7 +48,7 @@ public class BcProviderCreateTests : InMemoryDbTest
 
         var handler = this.MockDependenciesFor<CommandHandler>(bcProviderClient, plrClient, keycloakClient);
 
-        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = expectedPassword });
+        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = expectedInput });
 
         Assert.True(result.IsSuccess);
         Assert.Equal("aname", result.Value);
@@ -63,7 +63,7 @@ public class BcProviderCreateTests : InMemoryDbTest
         Assert.Equal(expectedRnp, capturedNewUser.IsRnp);
         Assert.Equal(party.Email, capturedNewUser.PidpEmail);
         Assert.Equal(party.OpId, capturedNewUser.OpId);
-        Assert.Equal(expectedPassword, capturedNewUser.Password);
+        Assert.Equal(expectedInput, capturedNewUser.Password);
 
         Assert.NotNull(capturedNewKeycloakUser);
         Assert.True(capturedNewKeycloakUser.Enabled);
@@ -93,7 +93,7 @@ public class BcProviderCreateTests : InMemoryDbTest
         var plrClient = A.Fake<IPlrClient>().ReturningAStandingsDigest(PlrStandingsDigest.FromEmpty());
         var handler = this.MockDependenciesFor<CommandHandler>(bcProviderClient, plrClient);
 
-        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = "weak" });
+        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = Guid.NewGuid().ToString() });
 
         Assert.False(result.IsSuccess);
         Assert.DoesNotContain(this.TestDb.Credentials, c => c.PartyId == party.Id && c.IdentityProvider == IdentityProviders.BCProvider);
@@ -110,7 +110,7 @@ public class BcProviderCreateTests : InMemoryDbTest
     public async Task CreateBCProvider_KeycloakCreationFails_LeavesEntraUserUntouchedAndPersistsBusinessEvent()
     {
         var party = this.CreateEligibleParty();
-        const string createdUpn = "dane.watson@bcprovider.ca";
+        const string createdUpn = "test.user@bcprovider.ca";
 
         var bcProviderClient = A.Fake<IBCProviderClient>();
         A.CallTo(() => bcProviderClient.CreateBCProviderAccountWithDetails(A<NewUserRepresentation>._))
@@ -124,7 +124,7 @@ public class BcProviderCreateTests : InMemoryDbTest
 
         var handler = this.MockDependenciesFor<CommandHandler>(bcProviderClient, plrClient, keycloakClient);
 
-        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = "p4ssw@rD" });
+        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = Guid.NewGuid().ToString() });
 
         Assert.False(result.IsSuccess);
         A.CallTo(() => bcProviderClient.DeleteBCProviderAccount(A<string>._)).MustNotHaveHappened();
@@ -143,7 +143,7 @@ public class BcProviderCreateTests : InMemoryDbTest
     {
         var party = this.CreateEligibleParty();
         var expectedNewUserId = Guid.NewGuid();
-        const string createdUpn = "dane.watson@bcprovider.ca";
+        const string createdUpn = "test.user@bcprovider.ca";
 
         var bcProviderClient = A.Fake<IBCProviderClient>();
         A.CallTo(() => bcProviderClient.CreateBCProviderAccountWithDetails(A<NewUserRepresentation>._))
@@ -161,7 +161,7 @@ public class BcProviderCreateTests : InMemoryDbTest
 
         var handler = this.MockDependenciesFor<CommandHandler>(bcProviderClient, plrClient, keycloakClient, emailService);
 
-        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = "p4ssw@rD" });
+        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = Guid.NewGuid().ToString() });
 
         // Account creation STILL succeeds so user sees their UPN and no retry is triggered
         Assert.True(result.IsSuccess);
@@ -179,7 +179,7 @@ public class BcProviderCreateTests : InMemoryDbTest
     public async Task CreateBCProvider_UnhandledExceptionAfterEntraCreation_CatchesAndPersistsBusinessEvent()
     {
         var party = this.CreateEligibleParty();
-        const string createdUpn = "dane.watson@bcprovider.ca";
+        const string createdUpn = "test.user@bcprovider.ca";
 
         var bcProviderClient = A.Fake<IBCProviderClient>();
         A.CallTo(() => bcProviderClient.CreateBCProviderAccountWithDetails(A<NewUserRepresentation>._))
@@ -193,7 +193,7 @@ public class BcProviderCreateTests : InMemoryDbTest
 
         var handler = this.MockDependenciesFor<CommandHandler>(bcProviderClient, plrClient, keycloakClient);
 
-        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = "p4ssw@rD" });
+        var result = await handler.HandleAsync(new Command { PartyId = party.Id, Password = Guid.NewGuid().ToString() });
 
         Assert.False(result.IsSuccess);
         A.CallTo(() => bcProviderClient.DeleteBCProviderAccount(A<string>._)).MustNotHaveHappened();

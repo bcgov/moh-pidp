@@ -227,7 +227,7 @@ public class PharmacyAccessReviewReminderServiceTests : InMemoryDbTest
 
         var config = new Pidp.PidpConfiguration();
         config.Pharmacy.AccessReviewReminderOverride = true;
-        config.Pharmacy.AccessReviewReminderEmailList = "dane.watson@cgi.com; second.tester@cgi.com ; dane.watson@cgi.com";
+        config.Pharmacy.AccessReviewReminderEmailList = "override1@example.com; override2@example.com ; override1@example.com";
 
         var clockMock = AMock.Clock(scheduleInstant);
         var emailServiceMock = AMock.EmailService();
@@ -242,8 +242,8 @@ public class PharmacyAccessReviewReminderServiceTests : InMemoryDbTest
 
         var sent = Assert.Single(emailServiceMock.SentEmails);
         Assert.Equal(2, sent.To.Count());
-        Assert.Contains("dane.watson@cgi.com", sent.To);
-        Assert.Contains("second.tester@cgi.com", sent.To);
+        Assert.Contains("override1@example.com", sent.To);
+        Assert.Contains("override2@example.com", sent.To);
         Assert.DoesNotContain("real-lead@pharmacy.ca", sent.To);
         Assert.DoesNotContain("real-contact@pharmacy.ca", sent.To);
     }
