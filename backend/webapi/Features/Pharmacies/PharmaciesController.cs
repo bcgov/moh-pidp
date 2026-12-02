@@ -29,13 +29,17 @@ public class PharmaciesController(IMediator mediator, PidpDbContext context, ILo
     }
 
     [HttpPost]
-    [Authorize(Policy = Policies.BcscAuthentication, Roles = Roles.FeatureFlag)]
+    [Authorize(Policy = Policies.IdirAuthentication, Roles = Roles.Admin)]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<int>> CreatePharmacy([FromBody] PharmacyCreate.Command command)
+    public async Task<IActionResult> CreatePharmacy([FromBody] PharmacyCreate.Command command)
     {
-        var newPharmacyId = await this.mediator.Send(command);
-        return this.CreatedAtAction(null, new { id = newPharmacyId }, newPharmacyId);
+        var result = await this.mediator.Send(command);
+        if (result.IsSuccess)
+        {
+            return this.CreatedAtAction(null, new { id = result.Value }, result.Value);
+        }
+        return result.ToActionResult();
     }
 
     [HttpGet("{pharmacyId}")]
@@ -189,7 +193,7 @@ public class PharmaciesController(IMediator mediator, PidpDbContext context, ILo
     }
 
     [HttpGet("manager-search")]
-    [Authorize(Policy = Policies.AnyPartyIdentityProvider)]
+    [Authorize(Policy = Policies.IdirAuthentication, Roles = Roles.Admin)]
     [ProducesResponseType(typeof(ManagerSearch.Model), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

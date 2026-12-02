@@ -1,5 +1,40 @@
 @use 'palette' as palette;
 
+.admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.search-bar {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.search-field {
+  flex: 1;
+  min-width: 280px;
+  max-width: 600px;
+}
+
+.empty-prompt {
+  padding: 2rem;
+  background: #f7f9fc;
+  border: 1px solid #d9e2ec;
+  border-radius: 4px;
+  color: #334e68;
+}
+
+.results-summary {
+  margin: 0.5rem 0 1rem;
+}
+
 table {
   width: 100%;
 
