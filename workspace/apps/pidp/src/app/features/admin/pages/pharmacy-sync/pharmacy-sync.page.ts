@@ -107,7 +107,7 @@ export class PharmacySyncPage {
     }
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = (): void => {
       this.jsonText = String(reader.result ?? '');
       this.onJsonChanged();
     };

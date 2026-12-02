@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Inject, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -213,6 +213,9 @@ import {
 export class ChangeLeadDialogComponent {
   private readonly adminResource = inject(AdminResource);
   public readonly dialogRef = inject(MatDialogRef<ChangeLeadDialogComponent>);
+  public readonly data = inject<{ pharmacy: PharmacyAdminItem }>(
+    MAT_DIALOG_DATA,
+  );
 
   public partyIdInput: number | null = null;
   public licenceInput = '';
@@ -221,10 +224,6 @@ export class ChangeLeadDialogComponent {
   public saving = false;
   public lookupError: string | null = null;
   public saveError: string | null = null;
-
-  public constructor(
-    @Inject(MAT_DIALOG_DATA) public data: { pharmacy: PharmacyAdminItem },
-  ) {}
 
   public get canConfirm(): boolean {
     return (

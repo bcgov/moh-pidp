@@ -6,6 +6,7 @@ import {
   Router,
   RouterOutlet,
   RouterStateSnapshot,
+  Routes,
   provideRouter,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -206,7 +207,7 @@ describe('adminGuard Router evaluation', () => {
                 auth: AuthRoutes.routePath(AuthRoutes.ADMIN_LOGIN),
               },
             },
-            loadChildren: () =>
+            loadChildren: (): Promise<Routes> =>
               Promise.resolve([
                 {
                   path: '',
