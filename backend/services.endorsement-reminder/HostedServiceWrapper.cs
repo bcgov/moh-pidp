@@ -5,17 +5,20 @@ using Microsoft.Extensions.Logging;
 
 internal sealed class HostedServiceWrapper : IHostedService
 {
-    private readonly IEndorsementMaintenanceService service;
+    private readonly IEndorsementMaintenanceService endorsementService;
+    private readonly IPharmacyAccessReviewReminderService pharmacyReminderService;
     private readonly IHostApplicationLifetime appLifetime;
     private readonly ILogger logger;
     private int? exitCode;
 
     public HostedServiceWrapper(
-        IEndorsementMaintenanceService service,
+        IEndorsementMaintenanceService endorsementService,
+        IPharmacyAccessReviewReminderService pharmacyReminderService,
         IHostApplicationLifetime appLifetime,
         ILogger<HostedServiceWrapper> logger)
     {
-        this.service = service;
+        this.endorsementService = endorsementService;
+        this.pharmacyReminderService = pharmacyReminderService;
         this.appLifetime = appLifetime;
         this.logger = logger;
     }
@@ -26,8 +29,9 @@ internal sealed class HostedServiceWrapper : IHostedService
         {
             try
             {
-                await this.service.SendReminderEmailsAsync();
-                await this.service.ExpireOldEndorsementRequestsAsync();
+                await this.endorsementService.SendReminderEmailsAsync();
+                await this.endorsementService.ExpireOldEndorsementRequestsAsync();
+                await this.pharmacyReminderService.SendAccessReviewReminderEmailsAsync();
                 this.exitCode = 0;
             }
             catch (Exception ex)

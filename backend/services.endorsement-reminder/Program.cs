@@ -35,6 +35,7 @@ await Host.CreateDefaultBuilder(args)
             .AddMediator(options => options.ServiceLifetime = Microsoft.Extensions.DependencyInjection.ServiceLifetime.Scoped)
             .AddTransient<IEmailService, EmailService>()
             .AddTransient<IEndorsementMaintenanceService, EndorsementMaintenanceService>()
+            .AddTransient<IPharmacyAccessReviewReminderService, PharmacyAccessReviewReminderService>()
             .AddHostedService<HostedServiceWrapper>()
             .AddDbContext<PidpDbContext>(options => options
                 .UseNpgsql(config.ConnectionStrings.PidpDatabase, npg => npg.UseNodaTime())
