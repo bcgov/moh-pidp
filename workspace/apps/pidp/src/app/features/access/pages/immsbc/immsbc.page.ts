@@ -93,6 +93,7 @@ export class ImmsbcPage implements OnInit, OnDestroy {
   public isEndUser = false;
   public isPending = false;
   public isLead = false;
+  public hasExpiringStaff = false;
   public Destination = Destination;
   public StatusCode = StatusCode;
   public AccessRoutes = AccessRoutes;
@@ -174,6 +175,7 @@ export class ImmsbcPage implements OnInit, OnDestroy {
           this.isLead = profileStatus?.status.immsBC.isLead || false;
           this.isEndUser = profileStatus?.status.immsBC.isEndUser || false;
           this.isPending = profileStatus?.status.immsBC.isPending || false;
+          this.hasExpiringStaff = profileStatus?.status.immsBC.hasExpiringStaff || false;
           this.immsbcStatusCode = profileStatus?.status.immsBC.statusCode;
           this.bcProviderStatusCode =
             profileStatus?.status.bcProvider.statusCode;

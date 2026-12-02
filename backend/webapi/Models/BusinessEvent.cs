@@ -346,3 +346,41 @@ public class BCProviderAttributesUpdated : PartyBusinessEvent
         };
     }
 }
+
+public class BCProviderCreated : PartyBusinessEvent
+{
+    public static BCProviderCreated Create(int partyId, string userPrincipalName, Guid keycloakUserId, Instant recordedOn)
+    {
+        return new BCProviderCreated
+        {
+            PartyId = partyId,
+            Description = $"Party created BCProvider account '{userPrincipalName}' (Keycloak UserId: {keycloakUserId}).",
+            Severity = LogLevel.Information,
+            RecordedOn = recordedOn
+        };
+    }
+}
+
+public class BCProviderCreationFailed : PartyBusinessEvent
+{
+    public static BCProviderCreationFailed Create(
+        int partyId,
+        string stage,
+        string? userPrincipalName,
+        string details,
+        Instant recordedOn,
+        LogLevel severity = LogLevel.Error)
+    {
+        var upnSegment = string.IsNullOrWhiteSpace(userPrincipalName)
+            ? "UPN: none"
+            : $"UPN: {userPrincipalName}";
+
+        return new BCProviderCreationFailed
+        {
+            PartyId = partyId,
+            Description = $"BCProvider account creation issue at stage '{stage}' ({upnSegment}). Details: {details}",
+            Severity = severity,
+            RecordedOn = recordedOn
+        };
+    }
+}

@@ -1,6 +1,6 @@
 # Backup Deployments of Postgres
 
-From [bcgov/backup-container](https://github.com/BCDevOps/backup-container), copy `openshift/templates`, `config` and `docker` folders. Together, the scripts and templates which will automatically deploy the backup app are provided in the`openshift/templates`directory.
+From [bcgov/backup-container](https://github.com/bcgov/backup-container), copy `openshift/templates`, `config` and `docker` folders. Together, the scripts and templates which will automatically deploy the backup app are provided in the `chart/templates` directory.
 The following outlines the deployment of a simple backup of a PostgreSQL database to S3 Storage on OCP v4.x.
 
 ### Build backup-container docker image

@@ -2,6 +2,7 @@ namespace Pidp.Infrastructure.HttpClients.BCProvider;
 
 using Microsoft.Graph;
 using Microsoft.Graph.Models;
+using Microsoft.Graph.Models.ODataErrors;
 using System.Text.RegularExpressions;
 
 public partial class BCProviderClient(
@@ -99,10 +100,32 @@ public partial class BCProviderClient(
 
     public async Task<User?> CreateBCProviderAccount(NewUserRepresentation userRepresentation)
     {
-        var userPrincipal = await this.CreateUniqueUserPrincipalName(userRepresentation.FirstName, userRepresentation.LastName);
+        var result = await this.CreateBCProviderAccountWithDetails(userRepresentation);
+        return result.User;
+    }
+
+    public async Task<BCProviderCreationResult> CreateBCProviderAccountWithDetails(NewUserRepresentation userRepresentation)
+    {
+        string? userPrincipal;
+        try
+        {
+            userPrincipal = await this.CreateUniqueUserPrincipalName(userRepresentation.FirstName, userRepresentation.LastName);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogAccountCreationFailure($"{userRepresentation.FirstName}.{userRepresentation.LastName}@{this.domain}", ex);
+            return new BCProviderCreationResult(
+                null,
+                null,
+                $"Failed while querying Entra ID for unique UPN: {FormatGraphException(ex)}");
+        }
+
         if (userPrincipal == null)
         {
-            return null;
+            return new BCProviderCreationResult(
+                null,
+                null,
+                $"Exhausted maximum 100 UPN suffixes attempting to generate a unique UPN for '{userRepresentation.FirstName} {userRepresentation.LastName}'.");
         }
 
         var displayName = $"{userRepresentation.FirstName} {userRepresentation.LastName}";
@@ -127,14 +150,34 @@ public partial class BCProviderClient(
         try
         {
             var createdUser = await this.client.Users.PostAsync(bcProviderAccount);
-            this.logger.LogNewBCProviderUserCreated(createdUser?.UserPrincipalName!);
-            return createdUser;
+            if (createdUser == null || string.IsNullOrWhiteSpace(createdUser.UserPrincipalName))
+            {
+                return new BCProviderCreationResult(
+                    null,
+                    userPrincipal,
+                    "Microsoft Graph Users.PostAsync returned a null user or empty UserPrincipalName.");
+            }
+
+            this.logger.LogNewBCProviderUserCreated(createdUser.UserPrincipalName);
+            return new BCProviderCreationResult(createdUser, createdUser.UserPrincipalName, null);
         }
         catch (Exception e)
         {
             this.logger.LogAccountCreationFailure(userPrincipal, e);
-            return null;
+            return new BCProviderCreationResult(null, userPrincipal, FormatGraphException(e));
         }
+    }
+
+    private static string FormatGraphException(Exception ex)
+    {
+        if (ex is ODataError odataError)
+        {
+            return $"ODataError (HTTP {odataError.ResponseStatusCode}, Code: {odataError.Error?.Code ?? "unknown"}): {odataError.Error?.Message ?? odataError.Message}";
+        }
+
+        return ex.InnerException != null
+            ? $"{ex.GetType().Name}: {ex.Message} (Inner: {ex.InnerException.GetType().Name}: {ex.InnerException.Message})"
+            : $"{ex.GetType().Name}: {ex.Message}";
     }
 
     public async Task<string?> SendInvite(string userPrincipalName)

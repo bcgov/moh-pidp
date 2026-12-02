@@ -3,6 +3,7 @@ namespace Pidp.Features.Parties;
 using Mapster;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 
@@ -44,9 +45,11 @@ public partial class ProfileStatus
     }
 
     public class QueryHandler(
+        IClock clock,
         IPlrClient plrClient,
         PidpDbContext context) : IQueryHandler<Query, Model>
     {
+        private readonly IClock clock = clock;
         private readonly IPlrClient plrClient = plrClient;
         private readonly PidpDbContext context = context;
 
@@ -57,7 +60,7 @@ public partial class ProfileStatus
                 .ProjectToType<ProfileData>()
                 .SingleAsync();
 
-            await data.Finalize(this.context, this.plrClient, query.User);
+            await data.Finalize(this.context, this.plrClient, query.User, this.clock);
 
             return new Model
             {
@@ -115,6 +118,7 @@ public partial class ProfileStatus
 
         public bool HasPendingImmsBcPhaRole { get; set; }
         public bool HasActiveImmsBcPhaEndUserRole { get; set; }
+        public bool HasExpiringImmsBcPharmacyStaff { get; set; }
 
         public bool HasEnrolment(AccessTypeCode accessTypeCode) => this.CompletedEnrolments.Contains(accessTypeCode);
         public bool HasNoLicence => this.LicenceDeclarationComplete && this.CollegeCode == null;
@@ -124,7 +128,8 @@ public partial class ProfileStatus
         public async Task Finalize(
             PidpDbContext context,
             IPlrClient plrClient,
-            ClaimsPrincipal? user)
+            ClaimsPrincipal? user,
+            IClock? clock = null)
         {
             this.userIdentityProvider = user.GetIdentityProvider();
             this.PartyPlrStanding = await plrClient.GetStandingsDigestAsync(this.Cpn);
@@ -144,7 +149,7 @@ public partial class ProfileStatus
                 .AnyAsync(request => (request.ReceivingPartyId == this.Id && request.Status == EndorsementRequestStatus.Received)
                     || (request.RequestingPartyId == this.Id && request.Status == EndorsementRequestStatus.Approved));
 
-            var now = DateTime.UtcNow;
+            var now = clock?.GetCurrentInstant().ToDateTimeUtc() ?? DateTime.UtcNow;
             var pharmacyRoles = await context.PharmacyPartyRoles
                 .Where(r => r.PartyId == this.Id)
                 .ToListAsync();
@@ -154,17 +159,33 @@ public partial class ProfileStatus
                        && (r.EffectiveStartDate == null || r.EffectiveStartDate <= now)
                        && (r.EffectiveEndDate == null || r.EffectiveEndDate > now));
 
-            this.HasActiveImmsBcPhaLeadRole = pharmacyRoles
-                .Any(r => r.Role == PharmacyRole.Lead
-                       && (r.EffectiveStartDate == null || r.EffectiveStartDate <= now)
-                       && (r.EffectiveEndDate == null || r.EffectiveEndDate > now));
+            var activeLeadPharmacyIds = pharmacyRoles
+                .Where(r => r.Role == PharmacyRole.Lead
+                         && (r.EffectiveStartDate == null || r.EffectiveStartDate <= now)
+                         && (r.EffectiveEndDate == null || r.EffectiveEndDate > now))
+                .Select(r => r.PharmacyId)
+                .Distinct()
+                .ToList();
+
+            this.HasActiveImmsBcPhaLeadRole = activeLeadPharmacyIds.Count > 0;
 
             this.HasActiveImmsBcPhaEndUserRole = pharmacyRoles
                 .Any(r => r.Role == PharmacyRole.EndUser
                        && (r.EffectiveStartDate == null || r.EffectiveStartDate <= now)
                        && (r.EffectiveEndDate == null || r.EffectiveEndDate > now));
 
-            this.HasPendingImmsBcPhaRole = pharmacyRoles.Any() && !this.HasActiveImmsBcPhaRole;
+            this.HasPendingImmsBcPhaRole = pharmacyRoles.Count > 0 && !this.HasActiveImmsBcPhaRole;
+
+            if (activeLeadPharmacyIds.Count > 0)
+            {
+                var thirtyDayWindowEnd = now.Date.AddDays(31);
+                this.HasExpiringImmsBcPharmacyStaff = await context.PharmacyPartyRoles
+                    .AnyAsync(r => activeLeadPharmacyIds.Contains(r.PharmacyId)
+                                && (r.EffectiveStartDate == null || r.EffectiveStartDate <= now)
+                                && r.EffectiveEndDate != null
+                                && r.EffectiveEndDate > now
+                                && r.EffectiveEndDate < thirtyDayWindowEnd);
+            }
         }
     }
 }

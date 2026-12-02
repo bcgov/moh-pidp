@@ -221,7 +221,7 @@ wait_for_primary() {
 
     if [[ -n "$ep_ip" ]] && jq -e '
       type == "array"
-      and ([.[] | select(.Role == "Primary" and .State == "running")] | length == 1)
+      and ([.[] | select((.Role == "Primary" or .Role == "Leader") and .State == "running")] | length == 1)
     ' >/dev/null 2>&1 <<<"$list_json"; then
       log "${cluster_label} promoted to Primary (patroni-master endpoint: ${ep_ip})."
       print_patroni_table "$cluster_label" "$cluster_fn"
@@ -294,8 +294,8 @@ DR_LIST_JSON="$(get_patroni_list_json oc_golddr)"
 print_patroni_table "GOLD" oc_gold
 print_patroni_table "GOLDDR" oc_golddr
 
-DR_PRIMARY="$(jq -r '.[] | select(.Role == "Primary" and .State == "running") | .Member' <<<"$DR_LIST_JSON" | head -n 1)"
-GOLD_PRIMARY="$(jq -r '.[] | select(.Role == "Primary" and .State == "running") | .Member' <<<"$GOLD_LIST_JSON" | head -n 1)"
+DR_PRIMARY="$(jq -r '.[] | select((.Role == "Primary" or .Role == "Leader") and .State == "running") | .Member' <<<"$DR_LIST_JSON" | head -n 1)"
+GOLD_PRIMARY="$(jq -r '.[] | select((.Role == "Primary" or .Role == "Leader") and .State == "running") | .Member' <<<"$GOLD_LIST_JSON" | head -n 1)"
 
 if [[ -z "$DR_PRIMARY" ]]; then
   if [[ "$DRY_RUN" == "true" ]]; then
@@ -376,18 +376,18 @@ DUMP_REMOTE_PATH="/backups/failback/${DUMP_FILE}"
 if [[ -n "$BACKUP_POD" ]]; then
   log "Streaming pg_dump of '${DB_NAME}' from GOLDDR/${DR_PRIMARY} -> ${BACKUP_CLUSTER^^}/${BACKUP_POD}:${DUMP_REMOTE_PATH}..."
   if [[ "$BACKUP_CLUSTER" == "golddr" ]]; then
-    oc_golddr exec "$DR_PRIMARY" -- pg_dump -U postgres -Fc --no-owner --no-privileges "$DB_NAME" \
+    oc_golddr exec "$DR_PRIMARY" -- sh -c 'pg_dump -U "${PATRONI_SUPERUSER_USERNAME:-postgres}" -Fc --no-owner --no-privileges "$1"' _ "$DB_NAME" \
       | oc_golddr exec -i "$BACKUP_POD" -- sh -c 'set -e; mkdir -p /backups/failback; cat > "$1"' _ "$DUMP_REMOTE_PATH"
     DUMP_INFO="$(oc_golddr exec "$BACKUP_POD" -- sh -c 'set -e; test -s "$1"; head -c 5 "$1" | grep -q "^PGDMP$"; ls -lh "$1"' _ "$DUMP_REMOTE_PATH")"
   else
-    oc_golddr exec "$DR_PRIMARY" -- pg_dump -U postgres -Fc --no-owner --no-privileges "$DB_NAME" \
+    oc_golddr exec "$DR_PRIMARY" -- sh -c 'pg_dump -U "${PATRONI_SUPERUSER_USERNAME:-postgres}" -Fc --no-owner --no-privileges "$1"' _ "$DB_NAME" \
       | oc_gold exec -i "$BACKUP_POD" -- sh -c 'set -e; mkdir -p /backups/failback; cat > "$1"' _ "$DUMP_REMOTE_PATH"
     DUMP_INFO="$(oc_gold exec "$BACKUP_POD" -- sh -c 'set -e; test -s "$1"; head -c 5 "$1" | grep -q "^PGDMP$"; ls -lh "$1"' _ "$DUMP_REMOTE_PATH")"
   fi
   log "Verified in-cluster backup (PGDMP header OK): ${DUMP_INFO}"
 else
   log "Stream-verifying pg_dump of '${DB_NAME}' from GOLDDR/${DR_PRIMARY} (allow_no_pvc_backup=true)..."
-  DUMP_BYTES="$(oc_golddr exec "$DR_PRIMARY" -- pg_dump -U postgres -Fc --no-owner --no-privileges "$DB_NAME" | wc -c)"
+  DUMP_BYTES="$(oc_golddr exec "$DR_PRIMARY" -- sh -c 'pg_dump -U "${PATRONI_SUPERUSER_USERNAME:-postgres}" -Fc --no-owner --no-privileges "$1"' _ "$DB_NAME" | wc -c)"
   if [[ -z "$DUMP_BYTES" || "$DUMP_BYTES" -lt 64 ]]; then
     err "Safety pg_dump verification failed (size=${DUMP_BYTES:-0} bytes)."
     exit 1
@@ -407,8 +407,9 @@ oc_gold wait --for=delete pod -l app.kubernetes.io/name=patroni --timeout=180s |
 log "Deleting stale GOLD Patroni PVCs..."
 oc_gold delete pvc -l app.kubernetes.io/name=patroni --wait=true
 
-log "Clearing GOLD patroni-leader annotations and configuring standby_cluster -> patroni-master-golddr:${GOLD_TSC_PORT}..."
+log "Clearing GOLD patroni-leader & patroni-config initialize annotations and configuring standby_cluster -> patroni-master-golddr:${GOLD_TSC_PORT}..."
 oc_gold annotate cm patroni-leader initialize- leader- optime- --overwrite 2>/dev/null || true
+oc_gold annotate cm patroni-config initialize- --overwrite 2>/dev/null || true
 patch_patroni_config_standby oc_gold "patroni-master-golddr" "$GOLD_TSC_PORT"
 
 log "Scaling GOLD statefulset/patroni to ${DESIRED_REPLICAS}..."
@@ -475,8 +476,9 @@ oc_golddr wait --for=delete pod -l app.kubernetes.io/name=patroni --timeout=180s
 log "Deleting old GOLDDR Patroni PVCs..."
 oc_golddr delete pvc -l app.kubernetes.io/name=patroni --wait=true
 
-log "Clearing GOLDDR patroni-leader annotations and configuring standby_cluster -> patroni-master-gold:${DR_TSC_PORT}..."
+log "Clearing GOLDDR patroni-leader & patroni-config initialize annotations and configuring standby_cluster -> patroni-master-gold:${DR_TSC_PORT}..."
 oc_golddr annotate cm patroni-leader initialize- leader- optime- --overwrite 2>/dev/null || true
+oc_golddr annotate cm patroni-config initialize- --overwrite 2>/dev/null || true
 patch_patroni_config_standby oc_golddr "patroni-master-gold" "$DR_TSC_PORT"
 
 log "Scaling GOLDDR statefulset/patroni to ${DESIRED_REPLICAS}..."
