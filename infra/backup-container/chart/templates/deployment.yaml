@@ -19,6 +19,8 @@ metadata:
       ]
 spec:
   replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: {{ .Values.strategyType | default "Recreate" }}
   selector:
     matchLabels:
       {{- include "backupcontainer.selectorLabels" . | nindent 6 }}

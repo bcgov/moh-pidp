@@ -9,6 +9,7 @@ global:
     source_context_dir: /infra/backup-container/docker
 
 replicaCount: 1
+strategyType: Recreate
 
 imagePullSecrets: []
 nameOverride: ""
