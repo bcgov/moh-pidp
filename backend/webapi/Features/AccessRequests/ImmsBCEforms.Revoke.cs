@@ -59,8 +59,8 @@ public class ImmsBCEformsRevocationPolicy(
     }
 
     /// <summary>
-    /// Mirrors the grant-time checks in ImmsBCEforms.CommandHandler: a Party with a CPN is judged
-    /// on their own standing, one without a CPN (i.e. an MOA) on their endorsements.
+    /// Mirrors the grant-time checks in ImmsBCEforms.CommandHandler: a Party qualifies either on
+    /// their own licence standing or via an active endorsement from an eligible practitioner.
     /// </summary>
     private async Task<(bool Eligible, bool StandingIsKnown, string Reason)> EvaluateEligibilityAsync(int partyId, string? cpn)
     {
@@ -74,13 +74,40 @@ public class ImmsBCEformsRevocationPolicy(
 
             return (ImmsBCEforms.IsEligibleByEndorsement(endorsementPlrStanding),
                 !endorsementPlrStanding.Error,
-                "no active endorsement from a Medical Doctor or Nurse in good standing");
+                "no active endorsement from a Medical Doctor, Nurse, or Midwife in good standing");
         }
 
         var partyPlrStanding = await this.plrClient.GetStandingsDigestAsync(cpn);
+        if (partyPlrStanding.Error)
+        {
+            return (false, false, "licence no longer in good standing for an eligible college");
+        }
 
-        return (ImmsBCEforms.IsEligible(partyPlrStanding),
-            !partyPlrStanding.Error,
+        if (ImmsBCEforms.IsEligible(partyPlrStanding))
+        {
+            return (true, true, string.Empty);
+        }
+
+        var fallbackEndorsementCpns = await this.context.ActiveEndorsementRelationships(partyId)
+            .Select(relationship => relationship.Party!.Cpn)
+            .ToListAsync();
+
+        if (fallbackEndorsementCpns.Count > 0)
+        {
+            var endorsementPlrStanding = await this.plrClient.GetAggregateStandingsDigestAsync(fallbackEndorsementCpns);
+            if (endorsementPlrStanding.Error)
+            {
+                return (false, false, "no active endorsement from a Medical Doctor, Nurse, or Midwife in good standing");
+            }
+
+            if (ImmsBCEforms.IsEligibleByEndorsement(endorsementPlrStanding))
+            {
+                return (true, true, string.Empty);
+            }
+        }
+
+        return (false,
+            true,
             "licence no longer in good standing for an eligible college");
     }
 }

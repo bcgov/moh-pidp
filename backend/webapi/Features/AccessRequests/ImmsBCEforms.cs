@@ -28,7 +28,8 @@ public class ImmsBCEforms
     public static bool IsEligibleByEndorsement(PlrStandingsDigest endorsementPlrStanding)
     {
         return endorsementPlrStanding.With(ProviderRoleType.MedicalDoctor).HasGoodStanding
-            || endorsementPlrStanding.With(IdentifierType.Nurse).HasGoodStanding;
+            || endorsementPlrStanding.With(IdentifierType.Nurse).HasGoodStanding
+            || endorsementPlrStanding.With(IdentifierType.Midwife).HasGoodStanding;
     }
 
     public class Command : ICommand<IDomainResult>

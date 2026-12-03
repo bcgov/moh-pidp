@@ -192,12 +192,45 @@ public class ImmsBCEformsRevocationTests : InMemoryDbTest
     {
         { AMock.StandingsDigest(true, providerRoleType: ProviderRoleType.MedicalDoctor), true },
         { AMock.StandingsDigest(true, IdentifierType.Nurse), true },
-        // Narrower than RSV and NPDP: a Midwife may hold Imms themselves but cannot confer it on an MOA.
-        { AMock.StandingsDigest(true, IdentifierType.Midwife), false },
+        { AMock.StandingsDigest(true, IdentifierType.Midwife), true },
+        { AMock.StandingsDigest(false, IdentifierType.Midwife), false },
         { AMock.StandingsDigest(true, IdentifierType.Pharmacist), false },
         { AMock.StandingsDigest(false, providerRoleType: ProviderRoleType.MedicalDoctor), false },
         { PlrStandingsDigest.FromEmpty(), false },
     };
+
+    [Fact]
+    public async Task RevokeIfIneligible_IneligibleOwnCpnButEndorsedByMidwifeInGoodStanding_NoOp()
+    {
+        var party = this.HasAnEnroledParty(p => p.Cpn = "party-cpn");
+        var midwife = this.TestDb.HasAParty(p => p.Cpn = "midwife-cpn");
+        this.TestDb.Has(new Endorsement
+        {
+            Active = true,
+            EndorsementRelationships =
+            [
+                new EndorsementRelationship { PartyId = party.Id },
+                new EndorsementRelationship { PartyId = midwife.Id }
+            ]
+        });
+
+        var plr = A.Fake<IPlrClient>();
+        A.CallTo(() => plr.GetStandingsDigestAsync("party-cpn"))
+            .Returns(AMock.StandingsDigest(true, IdentifierType.Pharmacist));
+        A.CallTo(() => plr.GetAggregateStandingsDigestAsync(An<IEnumerable<string?>>.That.IsSameSequenceAs(new[] { "midwife-cpn" })))
+            .Returns(AMock.StandingsDigest(true, IdentifierType.Midwife));
+
+        var keycloak = A.Fake<IKeycloakAdministrationClient>().ReturningTrueWhenRemovingClientRoles();
+        var revocationService = this.MockDependenciesFor<AccessRequestRevocationService>(keycloak);
+        var service = this.MockDependenciesFor<ImmsBCEformsRevocationPolicy>(plr, keycloak, revocationService);
+
+        var decision = await service.RevokeIfIneligibleAsync(party.Id);
+        await this.TestDb.SaveChangesAsync();
+
+        Assert.Equal(RevocationOutcome.Eligible, decision.Outcome);
+        keycloak.AssertNoRolesRemoved();
+        Assert.Contains(this.TestDb.AccessRequests, request => request.PartyId == party.Id);
+    }
 
     [Fact]
     public async Task RevokeIfIneligible_CalledTwice_IsIdempotent()

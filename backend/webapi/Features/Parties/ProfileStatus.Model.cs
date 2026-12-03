@@ -230,9 +230,8 @@ public partial class ProfileStatus
                 {
                     { UserIsHighAssuranceIdentity: false } => StatusCode.Locked,
                     _ when profile.HasEnrolment(AccessTypeCode.ImmsBCEforms) => StatusCode.Complete,
-                    _ when ImmsBCEforms.IsEligible(profile.PartyPlrStanding) ||
-                        profile.EndorsementPlrStanding.With(ProviderRoleType.MedicalDoctor).HasGoodStanding ||
-                        profile.EndorsementPlrStanding.With(IdentifierType.Nurse).HasGoodStanding => StatusCode.Incomplete,
+                    _ when ImmsBCEforms.IsEligible(profile.PartyPlrStanding)
+                        || ImmsBCEforms.IsEligibleByEndorsement(profile.EndorsementPlrStanding) => StatusCode.Incomplete,
                     _ => StatusCode.Locked
                 };
             }
