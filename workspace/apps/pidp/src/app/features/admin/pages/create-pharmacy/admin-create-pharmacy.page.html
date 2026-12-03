@@ -1,0 +1,105 @@
+<ui-page>
+  <ui-page-header>Create Pharmacy</ui-page-header>
+</ui-page>
+
+<div class="create-pharmacy-container">
+  <div class="back-row">
+    <a mat-stroked-button [routerLink]="pharmaciesRoute">
+      <mat-icon>arrow_back</mat-icon>
+      Back to Pharmacies
+    </a>
+  </div>
+
+  <p class="intro-text">
+    Create a community pharmacy record in OneHealthID for ImmsBC. Leave the Lead/Manager unassigned to create an
+    <strong>unclaimed</strong> pharmacy that an eligible Pharmacist can claim later, or look up an eligible Pharmacist
+    by College Licence Number or Party ID to assign them immediately as Lead.
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="account-form" novalidate>
+    <div class="form-panel">
+      <app-pharmacy-form [form]="form"></app-pharmacy-form>
+
+      <div class="manager-search-section">
+        <h3>Assign Initial Pharmacy Lead / Manager (Optional)</h3>
+
+        <div class="lookup-grid">
+          <div class="form-field">
+            <label for="managerLicenceNumber">Search by Pharmacist College Licence #</label>
+            <div class="inline-field">
+              <input
+                type="text"
+                id="managerLicenceNumber"
+                formControlName="managerLicenceNumber"
+                placeholder="e.g. 12345" />
+              <button
+                mat-stroked-button
+                type="button"
+                color="primary"
+                (click)="searchManagerByLicence()"
+                [disabled]="!form.get('managerLicenceNumber')?.value">
+                Search Licence
+              </button>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="partyIdLookupInput">Or Lookup by Party Reference ID</label>
+            <div class="inline-field">
+              <input
+                type="number"
+                id="partyIdLookupInput"
+                min="1"
+                [ngModelOptions]="{ standalone: true }"
+                [(ngModel)]="partyIdLookupInput"
+                placeholder="e.g. 1042" />
+              <button
+                mat-stroked-button
+                type="button"
+                color="primary"
+                (click)="lookupManagerByPartyId()"
+                [disabled]="!partyIdLookupInput">
+                Lookup Party ID
+              </button>
+            </div>
+          </div>
+        </div>
+
+        @if (selectedManager) {
+          <div
+            class="manager-card"
+            [class.valid]="selectedManager.isPharmacistInGoodStanding"
+            [class.invalid]="!selectedManager.isPharmacistInGoodStanding">
+            <div class="manager-card-main">
+              <div>
+                <strong>Party #{{ selectedManager.id }}:</strong>
+                {{ selectedManager.fullName }}
+                @if (selectedManager.licenceNumber) {
+                  (Licence #{{ selectedManager.licenceNumber }})
+                }
+              </div>
+              <div>
+                @if (selectedManager.isPharmacistInGoodStanding) {
+                  <span>Eligible Pharmacist in Good Standing — will be assigned as Lead.</span>
+                } @else {
+                  <span>Not a Pharmacist in good standing in PLR — cannot be assigned as Lead.</span>
+                }
+              </div>
+            </div>
+            <button mat-button type="button" (click)="clearManager()">Clear</button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="submit-row">
+      <button
+        mat-flat-button
+        color="primary"
+        type="submit"
+        [disabled]="submitting">
+        {{ submitting ? 'Creating...' : 'Create Pharmacy' }}
+      </button>
+    </div>
+  </form>
+</div>

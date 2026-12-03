@@ -1,0 +1,150 @@
+<ui-page>
+  <ui-page-header>{{ title }} — Pharmacies</ui-page-header>
+</ui-page>
+
+<div class="top-toolbar">
+  <div class="summary-pills">
+    <span class="pill total">Total: {{ claimedCount + unclaimedCount }}</span>
+    <span class="pill claimed">Claimed: {{ claimedCount }}</span>
+    <span class="pill unclaimed">Unclaimed: {{ unclaimedCount }}</span>
+  </div>
+  <div class="toolbar-actions">
+    <a mat-stroked-button color="primary" [routerLink]="syncPharmaciesRoute">
+      <mat-icon>sync</mat-icon>
+      Validate / Sync JSON
+    </a>
+    <a mat-flat-button color="primary" [routerLink]="createPharmacyRoute">
+      <mat-icon>add</mat-icon>
+      Create Pharmacy
+    </a>
+  </div>
+</div>
+
+<div class="filter-panel">
+  <form class="filter-bar" (ngSubmit)="onFilter()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-input">
+      <mat-label>Search Pharmacies (PharmaCare Code, Name, Address, Email, Manager ID/Name)</mat-label>
+      <input
+        matInput
+        type="text"
+        name="searchQuery"
+        [(ngModel)]="searchQuery"
+        placeholder="e.g. BC00000123, Shoppers, 1042" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status-select">
+      <mat-label>Claim Status</mat-label>
+      <mat-select name="claimStatusFilter" [(ngModel)]="claimStatusFilter" (selectionChange)="onFilter()">
+        <mat-option value="all">All Pharmacies</mat-option>
+        <mat-option value="claimed">Claimed Only</mat-option>
+        <mat-option value="unclaimed">Unclaimed Only</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <button mat-flat-button color="primary" type="submit">Filter</button>
+    @if (searchQuery || claimStatusFilter !== 'all') {
+      <button mat-stroked-button type="button" (click)="onClearFilter()">Reset</button>
+    }
+  </form>
+
+  <form class="party-lookup-bar" (ngSubmit)="onQuickPartyLookup()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="party-id-field">
+      <mat-label>Party ID Lookup</mat-label>
+      <input
+        matInput
+        type="number"
+        min="1"
+        name="quickLookupPartyId"
+        [(ngModel)]="quickLookupPartyId"
+        placeholder="Party ID" />
+    </mat-form-field>
+    <button mat-stroked-button type="submit" [disabled]="!quickLookupPartyId">
+      Lookup Name
+    </button>
+    @if (quickLookupResult) {
+      <span class="lookup-badge" [class.ok]="quickLookupResult.isPharmacistInGoodStanding">
+        <strong>#{{ quickLookupResult.id }}:</strong> {{ quickLookupResult.fullName }}
+        @if (quickLookupResult.licenceNumber) {
+          (Lic #{{ quickLookupResult.licenceNumber }})
+        }
+        — {{ quickLookupResult.isPharmacistInGoodStanding ? 'Pharmacist (Good Standing)' : 'Not Eligible Pharmacist' }}
+      </span>
+    }
+    @if (quickLookupError) {
+      <span class="lookup-error">{{ quickLookupError }}</span>
+    }
+  </form>
+</div>
+
+<table mat-table [dataSource]="dataSource" aria-label="Pharmacies table">
+  <ng-container matColumnDef="pharmaCareCode">
+    <th *matHeaderCellDef scope="col" mat-header-cell>PharmaCare Code</th>
+    <td *matCellDef="let row" mat-cell>
+      <code>{{ row.pharmaCareCode }}</code>
+    </td>
+  </ng-container>
+
+  <ng-container matColumnDef="name">
+    <th *matHeaderCellDef scope="col" mat-header-cell>Pharmacy</th>
+    <td *matCellDef="let row" mat-cell>
+      <div class="pharmacy-name">{{ row.name }}</div>
+      <div class="pharmacy-sub">{{ row.address }}</div>
+      <div class="pharmacy-sub">{{ row.email }} @if (row.phone) { • {{ row.phone }} }</div>
+    </td>
+  </ng-container>
+
+  <ng-container matColumnDef="status">
+    <th *matHeaderCellDef scope="col" mat-header-cell>Status</th>
+    <td *matCellDef="let row" mat-cell>
+      <span class="status-chip" [class.claimed]="row.isClaimed" [class.unclaimed]="!row.isClaimed">
+        {{ row.isClaimed ? 'Claimed' : 'Unclaimed' }}
+      </span>
+    </td>
+  </ng-container>
+
+  <ng-container matColumnDef="manager">
+    <th *matHeaderCellDef scope="col" mat-header-cell>Lead / Manager</th>
+    <td *matCellDef="let row" mat-cell>
+      @if (row.managerId) {
+        <div class="manager-cell">
+          <strong>Party #{{ row.managerId }}</strong> — {{ row.managerName || 'Unknown' }}
+        </div>
+        @if (row.managerEmail) {
+          <div class="pharmacy-sub">{{ row.managerEmail }}</div>
+        }
+      } @else {
+        <span class="muted">Unassigned</span>
+      }
+    </td>
+  </ng-container>
+
+  <ng-container matColumnDef="staffCount">
+    <th *matHeaderCellDef scope="col" mat-header-cell>Staff</th>
+    <td *matCellDef="let row" mat-cell>{{ row.staffCount }}</td>
+  </ng-container>
+
+  <ng-container matColumnDef="actions">
+    <th *matHeaderCellDef scope="col" mat-header-cell>Actions</th>
+    <td *matCellDef="let row" mat-cell>
+      <button
+        mat-stroked-button
+        color="primary"
+        type="button"
+        (click)="onOpenChangeLead(row)">
+        {{ row.isClaimed ? 'Change Lead' : 'Assign Lead' }}
+      </button>
+    </td>
+  </ng-container>
+
+  <tr *matHeaderRowDef="displayedColumns" mat-header-row></tr>
+  <tr *matRowDef="let row; columns: displayedColumns" mat-row></tr>
+</table>
+
+<mat-paginator
+  [length]="totalCount"
+  [pageIndex]="pageIndex"
+  [pageSize]="pageSize"
+  [pageSizeOptions]="[10, 25, 50, 100]"
+  (page)="onPageChange($event)"
+  aria-label="Select page of pharmacies">
+</mat-paginator>

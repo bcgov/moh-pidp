@@ -39,7 +39,18 @@
         <mat-card tabindex="0" (keydown.enter)="selectPharmacy(assoc)" (click)="selectPharmacy(assoc)"
           onKeyUp="selectPharmacy(assoc)" class="clickable-card mb-3" [class.mat-elevation-z4]="true">
           <mat-card-header>
-            <mat-card-title> {{ assoc.pharmacyName }} </mat-card-title>
+            <mat-card-title style="display: flex; align-items: center; gap: 0.5rem;">
+              <span>{{ assoc.pharmacyName }}</span>
+              @if (assoc.hasExpiringStaff) {
+              <mat-icon
+                style="color: #d32f2f;"
+                aria-label="A pharmacy you lead has staff losing access in the next 30 days"
+                matTooltip="A pharmacy you lead has staff losing access in the next 30 days"
+                (click)="$event.stopPropagation()">
+                notifications_active
+              </mat-icon>
+              }
+            </mat-card-title>
           </mat-card-header>
           <mat-card-content>
             Role: {{ getRole(assoc.role) }}

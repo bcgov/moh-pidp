@@ -3,10 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { of } from 'rxjs';
+
 import { randTextRange } from '@ngneat/falso';
 import { createSpyFromClass, provideAutoSpy } from 'jest-auto-spies';
 
 import { APP_CONFIG, APP_DI_CONFIG } from '@app/app.config';
+import { MockProfileStatus } from '../../../../../test/mock-profile-status';
 import { DiscoveryResource } from '@app/core/party/discovery-resource.service';
 import { PartyService } from '@app/core/party/party.service';
 import { BcProviderEditResource } from '@app/features/accounts/pages/bc-provider-edit/bc-provider-edit-resource.service';
@@ -59,5 +62,18 @@ describe('ImmsbcPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should set hasExpiringStaff when profileStatus reports expiring pharmacy staff', () => {
+    const portalResource = TestBed.inject<any>(PortalResource);
+    const mockStatus = MockProfileStatus.get();
+    mockStatus.status.immsBC.isLead = true;
+    mockStatus.status.immsBC.hasExpiringStaff = true;
+    portalResource.getProfileStatus.mockReturnValue(of(mockStatus));
+
+    component.ngOnInit();
+
+    expect(component.isLead).toBe(true);
+    expect(component.hasExpiringStaff).toBe(true);
   });
 });

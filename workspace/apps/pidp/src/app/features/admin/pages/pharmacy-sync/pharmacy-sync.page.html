@@ -1,0 +1,160 @@
+<ui-page>
+  <ui-page-header>Pharmacy JSON Validation &amp; Sync</ui-page-header>
+</ui-page>
+
+<div class="sync-container">
+  <div class="back-row">
+    <a mat-stroked-button [routerLink]="pharmaciesRoute">
+      <mat-icon>arrow_back</mat-icon>
+      Back to Pharmacies
+    </a>
+    <button mat-button type="button" (click)="loadSampleJson()">
+      Load Sample JSON
+    </button>
+  </div>
+
+  <p class="intro-text">
+    Upload or paste a JSON payload of pharmacies keyed by <code>pharmaCareCode</code>. Run
+    <strong>Validate &amp; Preview</strong> first to inspect missing pharmacies and field-level differences, then click
+    <strong>Apply Changes</strong> to create missing pharmacies (unclaimed) and update changed fields (automatically
+    resynchronizing BC Provider Entra <code>Department</code> attributes if a claimed pharmacy's name changes).
+  </p>
+
+  <div class="file-upload-row">
+    <label for="jsonFileInput" class="file-label">Upload JSON file:</label>
+    <input
+      id="jsonFileInput"
+      type="file"
+      accept=".json,application/json"
+      (change)="onFileSelected($event)" />
+  </div>
+
+  <textarea
+    class="json-textarea"
+    rows="12"
+    [(ngModel)]="jsonText"
+    (ngModelChange)="onJsonChanged()"
+    placeholder='[{"pharmaCareCode":"BC00000123","name":"Pharmacy Name","address":"123 St","email":"info@example.ca","phone":"","fax":""}]'>
+  </textarea>
+
+  @if (parseError) {
+    <div class="error-banner">{{ parseError }}</div>
+  }
+
+  <div class="action-buttons">
+    <button
+      mat-stroked-button
+      color="primary"
+      type="button"
+      [disabled]="processing || !jsonText.trim()"
+      (click)="onPreview()">
+      {{ processing ? 'Processing...' : '1. Validate & Preview Diff' }}
+    </button>
+
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      [disabled]="!canApply"
+      (click)="onApply()">
+      2. Apply Changes ({{ (syncResult?.createCount ?? 0) + (syncResult?.updateCount ?? 0) }})
+    </button>
+  </div>
+
+  @if (syncResult) {
+    <div class="results-section">
+      <div class="summary-cards">
+        <div class="card total">
+          <div class="count">{{ syncResult.totalItems }}</div>
+          <div class="label">Total in JSON</div>
+        </div>
+        <div class="card create">
+          <div class="count">{{ syncResult.createCount }}</div>
+          <div class="label">{{ syncResult.applied ? 'Created' : 'Missing (Will Create)' }}</div>
+        </div>
+        <div class="card update">
+          <div class="count">{{ syncResult.updateCount }}</div>
+          <div class="label">{{ syncResult.applied ? 'Updated' : 'Mismatched (Will Update)' }}</div>
+        </div>
+        <div class="card unchanged">
+          <div class="count">{{ syncResult.unchangedCount }}</div>
+          <div class="label">Unchanged</div>
+        </div>
+        <div class="card invalid">
+          <div class="count">{{ syncResult.invalidCount }}</div>
+          <div class="label">Invalid</div>
+        </div>
+      </div>
+
+      <div class="results-filter">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Filter by Outcome</mat-label>
+          <mat-select [(ngModel)]="statusFilter">
+            <mat-option value="all">All ({{ syncResult.items.length }})</mat-option>
+            <mat-option [value]="syncResult.applied ? 'Created' : 'WouldCreate'">
+              {{ syncResult.applied ? 'Created' : 'Will Create' }} ({{ syncResult.createCount }})
+            </mat-option>
+            <mat-option [value]="syncResult.applied ? 'Updated' : 'WouldUpdate'">
+              {{ syncResult.applied ? 'Updated' : 'Will Update' }} ({{ syncResult.updateCount }})
+            </mat-option>
+            <mat-option value="Unchanged">Unchanged ({{ syncResult.unchangedCount }})</mat-option>
+            <mat-option value="Invalid">Invalid ({{ syncResult.invalidCount }})</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <table mat-table [dataSource]="filteredItems" aria-label="Pharmacy sync preview results">
+        <ng-container matColumnDef="pharmaCareCode">
+          <th *matHeaderCellDef scope="col" mat-header-cell>PharmaCare Code</th>
+          <td *matCellDef="let item" mat-cell>
+            <code>{{ item.pharmaCareCode || '—' }}</code>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="name">
+          <th *matHeaderCellDef scope="col" mat-header-cell>Name</th>
+          <td *matCellDef="let item" mat-cell>{{ item.name || '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th *matHeaderCellDef scope="col" mat-header-cell>Status</th>
+          <td *matCellDef="let item" mat-cell>
+            <span class="status-badge" [attr.data-status]="item.status">{{ item.status }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="claimed">
+          <th *matHeaderCellDef scope="col" mat-header-cell>Claimed</th>
+          <td *matCellDef="let item" mat-cell>
+            {{ item.pharmacyId ? (item.isClaimed ? 'Yes' : 'No') : 'New (Unclaimed)' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="details">
+          <th *matHeaderCellDef scope="col" mat-header-cell>Validation / Field Diffs</th>
+          <td *matCellDef="let item" mat-cell>
+            @if (item.errorMessage) {
+              <span class="error-text">{{ item.errorMessage }}</span>
+            } @else if (item.changes.length > 0) {
+              <ul class="diff-list">
+                @for (diff of item.changes; track diff.field) {
+                  <li>
+                    <strong>{{ diff.field }}:</strong>
+                    <span class="old-val">"{{ diff.currentValue }}"</span>
+                    &rarr;
+                    <span class="new-val">"{{ diff.incomingValue }}"</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <span class="muted">No changes needed</span>
+            }
+          </td>
+        </ng-container>
+
+        <tr *matHeaderRowDef="displayedColumns" mat-header-row></tr>
+        <tr *matRowDef="let row; columns: displayedColumns" mat-row></tr>
+      </table>
+    </div>
+  }
+</div>

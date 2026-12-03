@@ -44,7 +44,7 @@ export class MockProfileStatus {
         externalAccounts: { statusCode: StatusCode.AVAILABLE },
         halo: { statusCode: StatusCode.AVAILABLE },
         ivf: { statusCode: StatusCode.AVAILABLE },
-        immsBC: { statusCode: StatusCode.AVAILABLE, isLead: false, isEndUser: false, isPending: false },
+        immsBC: { statusCode: StatusCode.AVAILABLE, isLead: false, isEndUser: false, isPending: false, hasExpiringStaff: false },
         pemcod: { statusCode: StatusCode.AVAILABLE },
       },
     };

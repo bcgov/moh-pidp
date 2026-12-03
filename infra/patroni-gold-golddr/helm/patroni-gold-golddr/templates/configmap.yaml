@@ -64,15 +64,26 @@ data:
             port: $tsc_port
 {{- end }}
       initdb:
-      - auth-host: md5
+      - auth-host: scram-sha-256
       - auth-local: trust
       - encoding: UTF8
       - locale: en_US.UTF-8
       - data-checksums
       pg_hba:
+      - local all all trust
+      - local replication all trust
+      - host all all 127.0.0.1/32 trust
+      - host all all ::1/128 trust
+      - host replication ${PATRONI_REPLICATION_USERNAME} 127.0.0.1/32  trust
+      - host replication ${PATRONI_REPLICATION_USERNAME} ::1/128       trust
+      - host all all 0.0.0.0/0 scram-sha-256
       - host all all 0.0.0.0/0 md5
+      - host replication ${PATRONI_REPLICATION_USERNAME} 10.95.0.0/16    scram-sha-256
       - host replication ${PATRONI_REPLICATION_USERNAME} 10.95.0.0/16    md5  # GoldDR Range
+      - host replication ${PATRONI_REPLICATION_USERNAME} 10.97.0.0/16    scram-sha-256
       - host replication ${PATRONI_REPLICATION_USERNAME} 10.97.0.0/16    md5  # Gold & Silver Clusters
+      - host replication ${PATRONI_REPLICATION_USERNAME} 100.64.0.0/16   scram-sha-256  # OVN-Kubernetes NodePort/F5 SNAT
+      - host replication ${PATRONI_REPLICATION_USERNAME} 100.64.0.0/16   md5  # OVN-Kubernetes NodePort/F5 SNAT
     restapi:
       connect_address: '${POD_IP}:8008'
     postgresql:
@@ -138,7 +149,8 @@ data:
 
     if [ "$health_status" == "unhealthy" ] || [ "$gslb_ip" == "142.34.64.4" ]; then
       echo "Gold is unhealthy..."
-      status=`oc exec $(oc describe cm patroni-leader|sed -n -e 's/^.*leader: //p') -- /bin/bash -c '/usr/bin/pg_isready -q && /usr/local/bin/patronictl list --format=json | jq -r ".[] | select(.Role == \"Standby Leader\") | .Role" '`
+      leader_pod=$(oc get cm patroni-leader -o jsonpath='{.metadata.annotations.leader}')
+      status=$(oc exec "$leader_pod" -- /bin/bash -c '/usr/bin/pg_isready -q && /usr/local/bin/patronictl -c /home/postgres/patroni.yml list --format=json | jq -r ".[] | select(.Role == \"Standby Leader\") | .Role"')
       if [[ "$status" == "Standby Leader" ]];  then
         echo "GoldDR config needs to be updated to be leader"
         sleep 200

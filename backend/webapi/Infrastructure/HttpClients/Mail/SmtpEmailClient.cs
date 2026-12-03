@@ -6,24 +6,32 @@ using static Pidp.PidpConfiguration;
 
 public class SmtpEmailClient(ILogger<SmtpEmailClient> logger, PidpConfiguration config) : ISmtpEmailClient
 {
+    private const int DefaultSmtpTimeoutMs = 10_000;
+
     private readonly ILogger<SmtpEmailClient> logger = logger;
     private readonly MailServerConfiguration config = config.MailServer;
 
-    public async Task SendAsync(Email email)
-    {
-        using var mail = ConvertToMailMessage(email);
-        using var smtp = new SmtpClient(this.config.Url, this.config.Port)
-        {
-            EnableSsl = this.config.EnableSsl
-        };
+    public async Task SendAsync(Email email) => await this.TrySendAsync(email);
 
+    public async Task<string?> TrySendAsync(Email email)
+    {
         try
         {
-            await smtp.SendMailAsync(mail);
+            using var mail = ConvertToMailMessage(email);
+            using var smtp = new SmtpClient(this.config.Url, this.config.Port)
+            {
+                EnableSsl = this.config.EnableSsl,
+                Timeout = DefaultSmtpTimeoutMs
+            };
+            using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(DefaultSmtpTimeoutMs));
+
+            await smtp.SendMailAsync(mail, cts.Token);
+            return null;
         }
         catch (Exception e)
         {
             this.logger.LogSmtpClientException(e);
+            return $"SMTP send failed ({e.GetType().Name}): {e.Message}";
         }
     }
 
