@@ -42,6 +42,7 @@ public static class MapsterSetup
         TypeAdapterConfig<Party, PartyIndex.Model>.NewConfig()
             .Map(dest => dest.ProviderName, src => src.FullName)
             .Map(dest => dest.ProviderCollegeCode, src => src.LicenceDeclaration != null ? src.LicenceDeclaration.CollegeCode : null)
+            .Map(dest => dest.LicenceNumber, src => src.LicenceDeclaration != null ? src.LicenceDeclaration.LicenceNumber : null)
             .Map(dest => dest.SAEformsAccessRequest, src => src.AccessRequests.Any(accessRequest => accessRequest.AccessTypeCode == AccessTypeCode.SAEforms));
 
         // Features.AccessRequests

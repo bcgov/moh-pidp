@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
 
 import { PortalDashboardComponent } from '../shell/components/portal-dashboard/portal-dashboard.component';
+import { AdminRoutes } from '../admin/admin.routes';
 import { AuthRoutes } from './auth.routes';
 import { authorizationRedirectGuard } from './guards/authorization-redirect.guard';
+import { AdminUnauthorizedPage } from './pages/admin-unauthorized/admin-unauthorized.page';
 import { AutoLoginPage } from './pages/auto-login/auto-login.page';
 import { BcProviderUpliftPage } from './pages/bc-provider-uplift/bc-provider-uplift.page';
 import { LinkAccountConfirmPage } from './pages/link-account-confirm/link-account-confirm.page';
@@ -38,9 +40,13 @@ export const routes: Routes = [
         isAdminLogin: true,
       },
       routes: {
-        auth: AuthRoutes.routePath(AuthRoutes.ADMIN_LOGIN),
+        auth: `/${AdminRoutes.BASE_PATH}`,
       },
     },
+  },
+  {
+    path: AuthRoutes.ADMIN_UNAUTHORIZED,
+    component: AdminUnauthorizedPage,
   },
   {
     path: AuthRoutes.AUTO_LOGIN,

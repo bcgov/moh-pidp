@@ -1,88 +1,131 @@
 <ui-page>
-  <ui-page-header>{{ title }}</ui-page-header>
+  <ui-page-header>{{ title }} — Parties</ui-page-header>
 </ui-page>
 
 <div class="admin-header">
-  <p id="parties-table-description">
-    <strong>List of users in OneHealthID Service.</strong>
-  </p>
-  @if (environment !== production) {
+  <form class="search-bar" (ngSubmit)="onSearch()">
+    <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+      <mat-label>Search Parties (ID, Name, Email, Licence #, CPN, or BCProvider UPN)</mat-label>
+      <input
+        matInput
+        type="text"
+        name="searchQuery"
+        [(ngModel)]="searchQuery"
+        placeholder="e.g. 1024, Jane Doe, @bcprovider.ca" />
+    </mat-form-field>
+    <button mat-flat-button color="primary" type="submit">
+      Search
+    </button>
+    @if (searchQuery || appliedSearch) {
+      <button mat-stroked-button type="button" (click)="onClearSearch()">
+        Clear
+      </button>
+    }
+  </form>
+
+  @if (!isProduction) {
     <button
       mat-stroked-button
       type="button"
       color="warn"
-      tabindex="0" (keydown.enter)="onDeleteParties()" (click)="onDeleteParties()">
+      tabindex="0"
+      (keydown.enter)="onDeleteParties()"
+      (click)="onDeleteParties()">
       Delete all
     </button>
   }
 </div>
 
-<table
-  mat-table
-  aria-describedby="parties-table-description"
-  [dataSource]="dataSource">
-  <ng-container matColumnDef="id">
-    <th *matHeaderCellDef scope="col" mat-header-cell>Reference ID</th>
-    <td *matCellDef="let element" mat-cell>{{ element.id }}</td>
-  </ng-container>
+@if (isProduction && !hasSearched) {
+  <div class="empty-prompt">
+    <p>
+      Enter a Party Reference ID, provider name, email, college licence number, CPN, or BCProvider UPN above to search.
+    </p>
+  </div>
+} @else {
+  <p id="parties-table-description" class="results-summary">
+    <strong>Showing {{ dataSource.data.length }} of {{ totalCount }} matching user(s).</strong>
+  </p>
 
-  <ng-container matColumnDef="providerName">
-    <th *matHeaderCellDef scope="col" mat-header-cell>Provider Name</th>
-    <td *matCellDef="let element" mat-cell>{{ element.providerName }}</td>
-  </ng-container>
+  <table
+    mat-table
+    aria-describedby="parties-table-description"
+    [dataSource]="dataSource">
+    <ng-container matColumnDef="id">
+      <th *matHeaderCellDef scope="col" mat-header-cell>Reference ID</th>
+      <td *matCellDef="let element" mat-cell>{{ element.id }}</td>
+    </ng-container>
 
-  <ng-container matColumnDef="providerCollegeCode">
-    <th *matHeaderCellDef scope="col" mat-header-cell>Provider College</th>
-    <td *matCellDef="let element" mat-cell>
-      {{ element.providerCollegeCode | lookupCode: 'colleges':'acronym' }}
-    </td>
-  </ng-container>
+    <ng-container matColumnDef="providerName">
+      <th *matHeaderCellDef scope="col" mat-header-cell>Provider Name</th>
+      <td *matCellDef="let element" mat-cell>{{ element.providerName }}</td>
+    </ng-container>
 
-  <ng-container matColumnDef="saEforms">
-    <th *matHeaderCellDef scope="col" mat-header-cell>SA eForms</th>
-    <td *matCellDef="let element" mat-cell>
-      <mat-icon
-        [class]="
-          element.saEformsAccessRequest ? 'has-requested' : 'not-requested'
-        ">
-        {{ element.saEformsAccessRequest ? 'check_circle' : 'block' }}
-      </mat-icon>
-    </td>
-  </ng-container>
+    <ng-container matColumnDef="email">
+      <th *matHeaderCellDef scope="col" mat-header-cell>Email</th>
+      <td *matCellDef="let element" mat-cell>{{ element.email || '—' }}</td>
+    </ng-container>
 
-  <ng-container matColumnDef="credentials">
-    <th *matHeaderCellDef scope="col" mat-header-cell>Credentials</th>
-    <td *matCellDef="let element" mat-cell>
-      <div class="credentials-container">
-        @for (cred of element.credentials; track cred.id) {
-          <div class="credential-item">
-            <span class="credential-type">{{ cred.identityProvider }}</span>
-            @if (cred.idpId) {
-              <span class="credential-id">({{ cred.idpId }})</span>
-            }
-            @if (environment !== production) {
-              <button
-                mat-icon-button
-                type="button"
-                color="warn"
-                class="unlink-button"
-                tabindex="0" (keydown.enter)="onUnlinkCredential(element.id, cred)" (click)="onUnlinkCredential(element.id, cred)">
-                <mat-icon class="delete-icon">link_off</mat-icon>
-              </button>
-            }
-          </div>
-        }
-      </div>
-    </td>
-  </ng-container>
-
-  @if (environment !== production) {
-    <ng-container matColumnDef="delete">
-      <th *matHeaderCellDef scope="col" mat-header-cell></th>
+    <ng-container matColumnDef="providerCollegeCode">
+      <th *matHeaderCellDef scope="col" mat-header-cell>Provider College</th>
       <td *matCellDef="let element" mat-cell>
-        <mat-icon class="delete" tabindex="0" (keydown.enter)="onDeleteParty(element.id)" (click)="onDeleteParty(element.id)"
-          >delete</mat-icon
-          >
+        {{ element.providerCollegeCode | lookupCode: 'colleges':'acronym' }}
+        @if (element.licenceNumber) {
+          <span class="credential-id">(#{{ element.licenceNumber }})</span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="saEforms">
+      <th *matHeaderCellDef scope="col" mat-header-cell>SA eForms</th>
+      <td *matCellDef="let element" mat-cell>
+        <mat-icon
+          [class]="
+            element.saEformsAccessRequest ? 'has-requested' : 'not-requested'
+          ">
+          {{ element.saEformsAccessRequest ? 'check_circle' : 'block' }}
+        </mat-icon>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="credentials">
+      <th *matHeaderCellDef scope="col" mat-header-cell>Credentials</th>
+      <td *matCellDef="let element" mat-cell>
+        <div class="credentials-container">
+          @for (cred of element.credentials; track cred.id) {
+            <div class="credential-item">
+              <span class="credential-type">{{ cred.identityProvider }}</span>
+              @if (cred.idpId) {
+                <span class="credential-id">({{ cred.idpId }})</span>
+              }
+              @if (canUnlinkCredential(cred)) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  color="warn"
+                  class="unlink-button"
+                  title="Remove credential"
+                  tabindex="0"
+                  (keydown.enter)="onUnlinkCredential(element.id, cred)"
+                  (click)="onUnlinkCredential(element.id, cred)">
+                  <mat-icon class="delete-icon">link_off</mat-icon>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </td>
+    </ng-container>
+
+    @if (!isProduction) {
+      <ng-container matColumnDef="delete">
+        <th *matHeaderCellDef scope="col" mat-header-cell></th>
+        <td *matCellDef="let element" mat-cell>
+          <mat-icon
+            class="delete"
+            tabindex="0"
+            (keydown.enter)="onDeleteParty(element.id)"
+            (click)="onDeleteParty(element.id)">delete</mat-icon>
         </td>
       </ng-container>
     }
@@ -90,3 +133,13 @@
     <tr *matHeaderRowDef="displayedColumns" mat-header-row></tr>
     <tr *matRowDef="let row; columns: displayedColumns" mat-row></tr>
   </table>
+
+  <mat-paginator
+    [length]="totalCount"
+    [pageIndex]="pageIndex"
+    [pageSize]="pageSize"
+    [pageSizeOptions]="[10, 25, 50, 100]"
+    (page)="onPageChange($event)"
+    aria-label="Select page of parties">
+  </mat-paginator>
+}

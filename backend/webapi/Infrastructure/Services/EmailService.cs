@@ -25,27 +25,47 @@ public class EmailService(
     private readonly PidpConfiguration config = config;
     private readonly PidpDbContext context = context;
 
-    public async Task SendAsync(Email email)
+    public async Task SendAsync(Email email) => await this.TrySendAsync(email);
+
+    public async Task<string?> TrySendAsync(Email email)
     {
         if (!PidpConfiguration.IsProduction())
         {
             email.Subject = $"THE FOLLOWING EMAIL IS A TEST: {email.Subject}";
         }
 
-        if (this.config.ChesClient.Enabled && await this.chesClient.HealthCheckAsync())
-        {
-            var msgId = await this.chesClient.SendAsync(email);
-            await this.CreateEmailLog(email, SendType.Ches, msgId);
+        string? chesFailureNote = null;
 
-            if (msgId != null)
+        if (this.config.ChesClient.Enabled)
+        {
+            if (await this.chesClient.HealthCheckAsync())
             {
-                return;
+                var msgId = await this.chesClient.SendAsync(email);
+                await this.CreateEmailLog(email, SendType.Ches, msgId);
+
+                if (msgId != null)
+                {
+                    return null;
+                }
+
+                chesFailureNote = "CHES SendAsync returned null message ID; fell back to SMTP.";
+            }
+            else
+            {
+                chesFailureNote = "CHES HealthCheckAsync failed; fell back to SMTP.";
             }
         }
 
         // Fall back to SMTP client
-        await this.CreateEmailLog(email, SendType.Smtp);
-        await this.smtpEmailClient.SendAsync(email);
+        var smtpError = await this.smtpEmailClient.TrySendAsync(email);
+        await this.CreateEmailLog(email, SendType.Smtp, statusMessage: smtpError);
+
+        if (!string.IsNullOrWhiteSpace(smtpError))
+        {
+            return chesFailureNote != null ? $"{chesFailureNote} {smtpError}" : smtpError;
+        }
+
+        return null;
     }
 
     public async Task<int> UpdateEmailLogStatuses(int limit)
@@ -80,9 +100,13 @@ public class EmailService(
         return totalCount;
     }
 
-    private async Task CreateEmailLog(Email email, string sendType, Guid? msgId = null)
+    private async Task CreateEmailLog(Email email, string sendType, Guid? msgId = null, string? statusMessage = null)
     {
-        this.context.EmailLogs.Add(new EmailLog(email, sendType, msgId, this.clock.GetCurrentInstant()));
+        var log = new EmailLog(email, sendType, msgId, this.clock.GetCurrentInstant())
+        {
+            StatusMessage = statusMessage
+        };
+        this.context.EmailLogs.Add(log);
         await this.context.SaveChangesAsync();
     }
 

@@ -1,0 +1,125 @@
+.top-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pill {
+  padding: 0.35rem 0.75rem;
+  border-radius: 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  &.total {
+    background: #e3f2fd;
+    color: #0d47a1;
+  }
+
+  &.claimed {
+    background: #e8f5e9;
+    color: #1b5e20;
+  }
+
+  &.unclaimed {
+    background: #fff8e1;
+    color: #e65100;
+  }
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.filter-bar,
+.party-lookup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 280px;
+}
+
+.status-select {
+  width: 190px;
+}
+
+.party-id-field {
+  width: 180px;
+}
+
+.lookup-badge {
+  padding: 0.4rem 0.75rem;
+  border-radius: 4px;
+  background: #fff3e0;
+  color: #bf360c;
+  font-size: 0.875rem;
+
+  &.ok {
+    background: #e8f5e9;
+    color: #1b5e20;
+  }
+}
+
+.lookup-error {
+  color: #c62828;
+  font-size: 0.875rem;
+}
+
+table {
+  width: 100%;
+}
+
+.pharmacy-name {
+  font-weight: 600;
+  margin-top: 0.25rem;
+}
+
+.pharmacy-sub {
+  font-size: 0.82rem;
+  color: #627d98;
+  margin-bottom: 0.2rem;
+}
+
+.status-chip {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &.claimed {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+
+  &.unclaimed {
+    background: #fff3e0;
+    color: #ef6c00;
+  }
+}
+
+.muted {
+  color: #829ab1;
+  font-style: italic;
+}

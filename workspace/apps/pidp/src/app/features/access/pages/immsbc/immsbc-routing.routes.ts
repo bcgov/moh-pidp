@@ -1,14 +1,13 @@
 import { Routes } from '@angular/router';
 
-import { ImmsbcPage } from './immsbc.page';
-import { ImmsbcCreatePharmacyPage } from './immsbc-create-pharmacy.page';
+import { partyResolver } from '@app/core/party/party.resolver';
+
+import { ImmsbcClaimPharmacyPage } from './immsbc-claim-pharmacy.page';
 import { ImmsbcManagePharmacyPage } from './immsbc-manage-pharmacy.page';
 import { ImmsbcPharmacyEnrolmentPage } from './immsbc-pharmacy-enrolment.page';
-import { ImmsbcClaimPharmacyPage } from './immsbc-claim-pharmacy.page';
 import { ImmsbcRegisterPharmacyPage } from './immsbc-register-pharmacy.page';
-
+import { ImmsbcPage } from './immsbc.page';
 import { immsbcResolver } from './immsbc.resolver';
-import { partyResolver } from '@app/core/party/party.resolver';
 
 export const routes: Routes = [
   {
@@ -19,10 +18,6 @@ export const routes: Routes = [
     },
   },
   {
-    path: 'create-pharmacy',
-    component: ImmsbcCreatePharmacyPage,
-  },
-  {
     path: 'manage-pharmacy',
     component: ImmsbcManagePharmacyPage,
   },
@@ -31,7 +26,7 @@ export const routes: Routes = [
     component: ImmsbcPharmacyEnrolmentPage,
     resolve: {
       partyId: partyResolver,
-    }
+    },
   },
   {
     path: 'claim-pharmacy',
@@ -40,5 +35,5 @@ export const routes: Routes = [
   {
     path: 'register-pharmacy',
     component: ImmsbcRegisterPharmacyPage,
-  }
+  },
 ];

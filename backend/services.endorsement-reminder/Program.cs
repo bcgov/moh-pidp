@@ -14,7 +14,7 @@ using Pidp.Infrastructure.Services;
 
 
 await Host.CreateDefaultBuilder(args)
-    .UseContentRoot(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location))
+    .UseContentRoot(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? AppContext.BaseDirectory)
     .ConfigureServices((hostContext, services) =>
     {
         var config = InitializeConfiguration(services);
@@ -35,6 +35,7 @@ await Host.CreateDefaultBuilder(args)
             .AddMediator(options => options.ServiceLifetime = Microsoft.Extensions.DependencyInjection.ServiceLifetime.Scoped)
             .AddTransient<IEmailService, EmailService>()
             .AddTransient<IEndorsementMaintenanceService, EndorsementMaintenanceService>()
+            .AddTransient<IPharmacyAccessReviewReminderService, PharmacyAccessReviewReminderService>()
             .AddHostedService<HostedServiceWrapper>()
             .AddDbContext<PidpDbContext>(options => options
                 .UseNpgsql(config.ConnectionStrings.PidpDatabase, npg => npg.UseNodaTime())

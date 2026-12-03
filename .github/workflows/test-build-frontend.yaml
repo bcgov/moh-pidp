@@ -5,6 +5,7 @@ on:
     branches: [test]
     paths:
       - "workspace/**"
+      - "nginx-ver.properties"
   workflow_dispatch:
 
 env:
@@ -15,6 +16,8 @@ env:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   promote-image-to-test-gold:

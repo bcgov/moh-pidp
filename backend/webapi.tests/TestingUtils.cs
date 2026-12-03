@@ -58,6 +58,9 @@ public static class AMock
         var service = A.Fake<IEmailServiceWithSentEmails>();
         A.CallTo(() => service.SendAsync(An<Email>._))
             .Invokes(i => service.SentEmails.Add(i.GetArgument<Email>(0)!));
+        A.CallTo(() => service.TrySendAsync(An<Email>._))
+            .Invokes(i => service.SentEmails.Add(i.GetArgument<Email>(0)!))
+            .Returns((string?)null);
         return service;
     }
 

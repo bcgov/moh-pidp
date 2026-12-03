@@ -27,9 +27,15 @@ export class BcProviderApplicationResource {
     password: string,
   ): Observable<string> {
     return this.apiResource
-      .post<string>(`${this.getResourcePath(partyId)}/bc-provider`, {
-        password,
-      })
+      .post<string>(
+        `${this.getResourcePath(partyId)}/bc-provider`,
+        {
+          password,
+        },
+        {
+          headers: { 'No-Retry': 'true' },
+        },
+      )
       .pipe(map((upn) => upn));
   }
 

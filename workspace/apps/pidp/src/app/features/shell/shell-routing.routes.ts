@@ -29,6 +29,11 @@ export const routes: Routes = [
   {
     path: AdminRoutes.BASE_PATH,
     canMatch: [AuthenticationGuard.canMatch],
+    data: {
+      routes: {
+        auth: AuthRoutes.routePath(AuthRoutes.ADMIN_LOGIN),
+      },
+    },
     loadChildren: (): Promise<Routes> =>
       import('../admin/admin-routing.routes').then((m) => m.routes),
   },

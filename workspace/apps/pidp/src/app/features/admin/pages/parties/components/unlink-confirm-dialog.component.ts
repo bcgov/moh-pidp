@@ -9,14 +9,22 @@ import { IDialogContent } from '@bcgov/shared/ui';
   template: `
     <p>{{ data.message }}</p>
     <mat-checkbox [(ngModel)]="deleteFromBcProvider" (change)="onChange()">
-      Also delete the user account from the BC Provider directory (Microsoft Entra)
+      Also delete the user account from BC Provider Microsoft Entra ID and Keycloak
     </mat-checkbox>
+    <small class="hint">
+      Leave unchecked to remove the credential link from the OneHealthID database only (matching CredentialDeletionService).
+    </small>
   `,
   styles: [
     `
       mat-checkbox {
         margin-top: 1rem;
         display: block;
+      }
+      .hint {
+        display: block;
+        margin-top: 0.5rem;
+        color: #666;
       }
     `,
   ],

@@ -13,6 +13,7 @@ export interface PharmacyProfile {
     pharmacyId: number;
     pharmacyName: string;
     role: number;
+    hasExpiringStaff?: boolean;
   }[];
 }
 

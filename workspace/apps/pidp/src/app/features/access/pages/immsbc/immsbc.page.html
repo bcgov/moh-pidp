@@ -117,12 +117,21 @@
       <div class="card action-buttons-card">
         <div class="action-buttons-group">
           @if (isPharmacist || isLead) {
-          <div
+          <div class="manage-pharmacy-wrapper"
             [matTooltip]="bcProviderStatusCode !== StatusCode.COMPLETED ? 'You must create a BCProvider Credential before adding or managing a pharmacy.' : ''">
             <button mat-flat-button type="button" color="primary" class="action-button-large" style="width: 100%;"
               routerLink="/access/immsbc/manage-pharmacy" [disabled]="bcProviderStatusCode !== StatusCode.COMPLETED">
               Manage Pharmacy Staff
             </button>
+            @if (hasExpiringStaff) {
+            <span class="expiring-staff-bell"
+              tabindex="0"
+              role="status"
+              aria-label="A pharmacy you lead has staff losing access in the next 30 days"
+              matTooltip="A pharmacy you lead has staff losing access in the next 30 days">
+              <mat-icon>notifications_active</mat-icon>
+            </span>
+            }
           </div>
           }
           @if (isPharmacist) {

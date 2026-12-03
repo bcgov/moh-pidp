@@ -2,6 +2,11 @@ namespace Pidp.Infrastructure.HttpClients.BCProvider;
 
 using Microsoft.Graph.Models;
 
+public record BCProviderCreationResult(
+    User? User,
+    string? AttemptedUpn = null,
+    string? ErrorDetails = null);
+
 public interface IBCProviderClient
 {
     /// <summary>
@@ -10,6 +15,12 @@ public interface IBCProviderClient
     /// </summary>
     /// <param name="userRepresentation"></param>
     public Task<User?> CreateBCProviderAccount(NewUserRepresentation userRepresentation);
+
+    /// <summary>
+    /// Creates a BC Provider account on AAD and returns detailed UPN and error diagnostics on failure.
+    /// </summary>
+    /// <param name="userRepresentation"></param>
+    public Task<BCProviderCreationResult> CreateBCProviderAccountWithDetails(NewUserRepresentation userRepresentation);
 
     /// <summary>
     /// Gets an additional attribute for a BC Provider account.

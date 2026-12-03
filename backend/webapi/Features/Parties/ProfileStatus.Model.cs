@@ -284,12 +284,14 @@ public partial class ProfileStatus
             public bool IsLead { get; set; }
             public bool IsEndUser { get; set; }
             public bool IsPending { get; set; }
+            public bool HasExpiringStaff { get; set; }
 
             protected override StatusCode Compute(ProfileData profile)
             {
                 this.IsLead = profile.HasActiveImmsBcPhaLeadRole;
                 this.IsEndUser = profile.HasActiveImmsBcPhaEndUserRole;
                 this.IsPending = profile.HasPendingImmsBcPhaRole;
+                this.HasExpiringStaff = profile.HasExpiringImmsBcPharmacyStaff;
                 
                 var isEligible = profile.PartyPlrStanding.With(IdentifierType.Pharmacist).HasGoodStanding
                     || profile.HasActiveImmsBcPhaRole;
