@@ -1,7 +1,7 @@
 image:
   repository: image-registry.openshift-image-registry.svc:5000/f088b1-tools/mailhog
   tag: "latest"
-  pullPolicy: IfNotPresent
+  pullPolicy: Always
 
 imagePullSecrets: []
 

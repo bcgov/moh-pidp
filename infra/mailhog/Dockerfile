@@ -1,18 +1,19 @@
 # MailHog Dockerfile
 
-FROM golang:alpine as builder
+FROM golang:1.27-alpine AS builder
 
-RUN apk --no-cache add --virtual build-dependencies \
-    git \
-  && mkdir -p /root/gocode \
-  && export GOPATH=/root/gocode \
-  && go get github.com/mailhog/MailHog
+ENV CGO_ENABLED=0
 
-FROM alpine:3
+RUN apk --no-cache add git ca-certificates \
+  && go install github.com/mailhog/MailHog@v1.0.1
 
-RUN adduser -D -u 1000 mailhog
+FROM alpine:3.25
 
-COPY --from=builder /root/gocode/bin/MailHog /usr/local/bin/
+RUN apk --no-cache upgrade \
+  && apk --no-cache add ca-certificates \
+  && adduser -D -u 1000 mailhog
+
+COPY --from=builder /go/bin/MailHog /usr/local/bin/MailHog
 
 USER mailhog
 

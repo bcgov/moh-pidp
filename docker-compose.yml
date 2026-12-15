@@ -46,7 +46,7 @@ services:
       PlrClient__Url: "http://pidp-plr-intake:8080/api" # Assuming the PLR intake microservice is also running in Docker
       RabbitMQ__HostAddress: "amqp://guest:guest@pidp-rabbitmq:5672/"
       CorsAllowedOrigins: "http://localhost:4200,http://localhost:5050,https://localhost:5051"
-      MailServer__Url: "mailpit"
+      MailServer__Url: "mailhog"
     volumes:
       - ./backend/webapi/:/app
       - pidp-webapi-bin:/app/bin
@@ -138,9 +138,12 @@ services:
   ###                                 Mailhog                                 ###
   ###############################################################################
   mailhog:
-    container_name: mailpit
+    container_name: mailhog
     restart: always
-    image: axllent/mailpit:latest
+    image: mailhog
+    build:
+      context: infra/mailhog/
+      dockerfile: Dockerfile
     ports:
       - 25:1025
       - 1025:1025

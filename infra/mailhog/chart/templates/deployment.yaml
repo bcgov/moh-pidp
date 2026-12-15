@@ -5,6 +5,19 @@ metadata:
   labels:
     {{- include "mailhog.labels" . | nindent 4 }}
   namespace: {{ .Release.Namespace }}
+  annotations:
+    image.openshift.io/triggers: |-
+      [
+        {
+          "from": {
+            "kind": "ImageStreamTag",
+            "namespace": "f088b1-tools",
+            "name": "mailhog:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          },
+          "fieldPath": "spec.template.spec.containers[0].image",
+          "paused": false
+        }
+      ]
 spec:
   selector:
     matchLabels:

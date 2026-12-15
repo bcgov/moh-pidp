@@ -1,8 +1,8 @@
 name: Annual Task Reminder
 on:
   schedule:
-    # Runs at 9:00 AM on January 15th every year
-    - cron: '0 9 15 1 *'
+    # Runs at 9:00 AM on January 5th every year
+    - cron: '0 9 5 1 *'
   workflow_dispatch: # Allows manual triggering for testing
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               title: '🔔 Annual Task Reminder: Renew SSL Certificate and secret rotation',
-              body: 'This is your annual reminder to swap out the SSL Certificate and rotate secrets.\n\n## Tasks\n- [ ] Generate new SSL Certificate\n- [ ] Rotate TLS secrets for PLR',
+              body: 'This is your annual reminder to swap out the SSL Certificate, rotate secrets, and refresh long-lived OpenShift infrastructure workloads before 1-year inactivity scale-down.\n\n## Tasks\n- [ ] Generate new SSL Certificate\n- [ ] Rotate TLS secrets for PLR\n- [ ] Rebuild and roll out annual infrastructure deployments (mailhog, midas-probe, backup-container, metabase)',
               labels: ['reminder', 'annual-maintenance'],
               assignees: ['dwatson-cgi', 'emiliobarriosr-cgi']
             })
