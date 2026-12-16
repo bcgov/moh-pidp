@@ -1,1 +1,1 @@
-export const pemcodProdWebsite = 'http://pemcod.vs.gov.bc.ca/';
+export const pemcodProdWebsite = 'https://pemcod.vs.gov.bc.ca/';
