@@ -1,0 +1,5 @@
+10049	IGNORE	(Storable and Cacheable Content - expected for public static JS/assets)
+10094	IGNORE	(Base64 Disclosure - false positive on inline SVG coordinates and bundle hashes)
+10109	IGNORE	(Modern Web Application - informational Angular SPA detection notice)
+10110	IGNORE	(Dangerous JS Functions - false positive on minified Angular/RxJS vendor bundle)
+90005	IGNORE	(Sec-Fetch-* Header Missing - client request header omitted by ZAP spider)

@@ -16,32 +16,7 @@
       rel="stylesheet" />
 
     <script src="assets/snowplow.js"></script>
-    <script>
-      /**
-       * TEMPORARY FIX
-       * Currently Angular is not bootstrapping in Internet Explorer, and this is
-       * a work around to patch and provide time until it can be resolved allowing
-       * the guards to redirect users.
-       */
-
-      /**
-       * @description
-       * Checks if the browser is Internet Explorer, or pre-Chromium
-       * Edge.
-       *
-       * The reversed attribute of ordered lists is not supported in IE or
-       * pre-Chromium Edge, but has been supported in all other browsers
-       * forevers!!!
-       * @see https://caniuse.com/?search=reversed
-       */
-      function isIEOrPreChromiumEdge() {
-        return !('reversed' in document.createElement('ol'));
-      }
-
-      if (isIEOrPreChromiumEdge()) {
-        window.location.replace('/assets/unsupported.html?referrer=index');
-      }
-    </script>
+    <script src="assets/ie-check.js"></script>
   </head>
   <body class="mat-typography">
     <app-root>
