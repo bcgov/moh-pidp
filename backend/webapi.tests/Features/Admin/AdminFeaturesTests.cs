@@ -85,6 +85,9 @@ public class AdminFeaturesTests : InMemoryDbTest
                 AdminUsername = "admin@idir"
             });
             Assert.True(bcpResult.IsSuccess);
+            Assert.Equal(bcpCred.IdpId, bcpResult.Value.IdpId);
+            Assert.Equal(bcpCred.UserId, bcpResult.Value.UserId);
+            Assert.False(bcpResult.Value.DeletedFromBcProvider);
             Assert.DoesNotContain(this.TestDb.Credentials, c => c.Id == bcpCred.Id);
             A.CallTo(() => bcProviderClient.DeleteBCProviderAccount(A<string>._)).MustNotHaveHappened();
             A.CallTo(() => keycloakClient.DeleteUser(A<Guid>._)).MustNotHaveHappened();

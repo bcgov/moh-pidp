@@ -27,9 +27,11 @@ import { EnvironmentName } from '../../../../../environments/environment.model';
 import { LookupCodePipe } from '../../../../modules/lookup/lookup-code.pipe';
 import {
   AdminResource,
+  CredentialDeleteResult,
   PartyCredentialItem,
   PartyList,
 } from '../../shared/resources/admin-resource.service';
+import { CredentialDeleteSuccessDialogComponent } from './components/credential-delete-success-dialog.component';
 import { UnlinkConfirmDialogComponent } from './components/unlink-confirm-dialog.component';
 
 @Component({
@@ -175,13 +177,9 @@ export class PartiesPage implements OnInit {
             }
             return EMPTY;
           }),
-          tap(() => {
-            this.snackBar.open(
-              'BC Provider credential removed successfully.',
-              'Close',
-              { duration: 4000 },
-            );
+          tap((deletedCredential) => {
             this.getParties();
+            this.openCredentialDeletedDialog(deletedCredential);
           }),
           catchError(() => {
             this.snackBar.open(
@@ -210,11 +208,9 @@ export class PartiesPage implements OnInit {
               ? this.adminResource.deleteCredential(partyId, credential.id, false)
               : EMPTY,
           ),
-          tap(() => {
-            this.snackBar.open('Credential removed.', 'Close', {
-              duration: 3000,
-            });
+          tap((deletedCredential) => {
             this.getParties();
+            this.openCredentialDeletedDialog(deletedCredential);
           }),
           catchError(() => {
             this.snackBar.open('Failed to remove credential.', 'Close', {
@@ -282,5 +278,12 @@ export class PartiesPage implements OnInit {
         this.dataSource.data = result.items;
         this.totalCount = result.totalCount;
       });
+  }
+
+  private openCredentialDeletedDialog(result: CredentialDeleteResult): void {
+    this.dialog.open(CredentialDeleteSuccessDialogComponent, {
+      width: '520px',
+      data: result,
+    });
   }
 }

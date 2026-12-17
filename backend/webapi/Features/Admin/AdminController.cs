@@ -59,14 +59,14 @@ public class AdminController(IPidpAuthorizationService authorizationService) : P
     }
 
     [HttpDelete("parties/{partyId}/credentials/{credentialId}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(CredentialDelete.ResultModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteCredential([FromServices] ICommandHandler<CredentialDelete.Command, IDomainResult> handler,
-                                                      [FromRoute] int partyId,
-                                                      [FromRoute] int credentialId,
-                                                      [FromQuery] bool deleteFromBcProvider = false)
+    public async Task<ActionResult<CredentialDelete.ResultModel>> DeleteCredential([FromServices] ICommandHandler<CredentialDelete.Command, IDomainResult<CredentialDelete.ResultModel>> handler,
+                                                                                   [FromRoute] int partyId,
+                                                                                   [FromRoute] int credentialId,
+                                                                                   [FromQuery] bool deleteFromBcProvider = false)
     {
         return await handler.HandleAsync(new CredentialDelete.Command
         {
@@ -75,7 +75,7 @@ public class AdminController(IPidpAuthorizationService authorizationService) : P
             DeleteFromBcProvider = deleteFromBcProvider,
             AdminUsername = this.GetAdminUsername()
         })
-        .ToActionResult();
+        .ToActionResultOfT();
     }
 
     [HttpGet("pharmacies")]

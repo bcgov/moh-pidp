@@ -13,6 +13,15 @@ export interface PartyCredentialItem {
   idpId?: string;
 }
 
+export interface CredentialDeleteResult {
+  credentialId: number;
+  partyId: number;
+  identityProvider: string;
+  idpId: string;
+  userId: string;
+  deletedFromBcProvider: boolean;
+}
+
 export interface PartyList {
   id: number;
   providerName?: string;
@@ -158,13 +167,15 @@ export class AdminResource {
     partyId: number,
     credentialId: number,
     deleteFromBcProvider: boolean,
-  ): NoContent {
+  ): Observable<CredentialDeleteResult> {
     return this.apiResource
-      .delete<void>(`${this.getResourcePath(partyId)}/credentials/${credentialId}`, {
-        params: { deleteFromBcProvider },
-      })
+      .delete<CredentialDeleteResult>(
+        `${this.getResourcePath(partyId)}/credentials/${credentialId}`,
+        {
+          params: { deleteFromBcProvider },
+        },
+      )
       .pipe(
-        NoContentResponse,
         catchError((error: HttpErrorResponse) => throwError(() => error)),
       );
   }

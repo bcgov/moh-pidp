@@ -12,12 +12,17 @@ import { APP_CONFIG, APP_DI_CONFIG } from '@app/app.config';
 import { IdentityProvider } from '@app/features/auth/enums/identity-provider.enum';
 
 import { EnvironmentName } from '../../../../../environments/environment.model';
-import { AdminResource } from '../../shared/resources/admin-resource.service';
+import {
+  AdminResource,
+  CredentialDeleteResult,
+} from '../../shared/resources/admin-resource.service';
+import { CredentialDeleteSuccessDialogComponent } from './components/credential-delete-success-dialog.component';
 import { PartiesPage } from './parties.page';
 
 describe('PartiesComponent', () => {
   let component: PartiesPage;
   let adminResourceSpy: Spy<AdminResource>;
+  let dialogSpy: Spy<MatDialog>;
 
   let mockActivatedRoute: unknown;
 
@@ -51,6 +56,7 @@ describe('PartiesComponent', () => {
     });
 
     adminResourceSpy = TestBed.inject<unknown>(AdminResource) as Spy<AdminResource>;
+    dialogSpy = TestBed.inject<unknown>(MatDialog) as Spy<MatDialog>;
     adminResourceSpy.getParties.mockReturnValue(
       of({ items: [], totalCount: 0, page: 1, pageSize: 25 }),
     );
@@ -78,5 +84,36 @@ describe('PartiesComponent', () => {
         identityProvider: IdentityProvider.BCSC,
       }),
     ).toBe(false);
+  });
+
+  it('should open success dialog with deleted IdpId and UserId after credential deletion', () => {
+    const deletedResult: CredentialDeleteResult = {
+      credentialId: 7,
+      partyId: 42,
+      identityProvider: IdentityProvider.BC_PROVIDER,
+      idpId: 'user@bcprovider.ca',
+      userId: '11111111-2222-3333-4444-555555555555',
+      deletedFromBcProvider: false,
+    };
+
+    dialogSpy.open.mockReturnValue({
+      afterClosed: () => of({ output: { deleteFromBcProvider: false } }),
+    } as never);
+    adminResourceSpy.deleteCredential.mockReturnValue(of(deletedResult));
+
+    component.onUnlinkCredential(42, {
+      id: 7,
+      identityProvider: IdentityProvider.BC_PROVIDER,
+      idpId: 'user@bcprovider.ca',
+    });
+
+    expect(adminResourceSpy.deleteCredential).toHaveBeenCalledWith(42, 7, false);
+    expect(dialogSpy.open).toHaveBeenLastCalledWith(
+      CredentialDeleteSuccessDialogComponent,
+      {
+        width: '520px',
+        data: deletedResult,
+      },
+    );
   });
 });
