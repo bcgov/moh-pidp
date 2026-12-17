@@ -88,6 +88,11 @@ export class PharmacySyncPage {
           pharmaCareCode: 'BC00000123',
           name: 'Example Community Pharmacy #101',
           address: '123 Main St, Victoria, BC V8W 1A1',
+        },
+        {
+          pharmaCareCode: 'BC00000124',
+          name: 'Full Details Pharmacy #102',
+          address: '456 Yates St, Victoria, BC V8W 1K8',
           email: 'manager@examplepharmacy.ca',
           phone: '(250) 555-0100',
           fax: '(250) 555-0101',
@@ -151,20 +156,51 @@ export class PharmacySyncPage {
         return null;
       }
 
-      const normalized: PharmacySyncPayloadItem[] = rawArray.map((entry) => ({
-        pharmaCareCode: this.readField(entry, [
-          'pharmaCareCode',
-          'pharmacareCode',
-          'PharmaCareCode',
-          'PharmacareCode',
-          'code',
-        ]),
-        name: this.readField(entry, ['name', 'Name', 'pharmacyName']),
-        address: this.readField(entry, ['address', 'Address']),
-        email: this.readField(entry, ['email', 'Email']),
-        phone: this.readField(entry, ['phone', 'Phone', 'phoneNumber']),
-        fax: this.readField(entry, ['fax', 'Fax', 'faxNumber']),
-      }));
+      const normalized: PharmacySyncPayloadItem[] = rawArray.map((entry) => {
+        const item: PharmacySyncPayloadItem = {
+          pharmaCareCode: this.readField(entry, [
+            'pharmaCareCode',
+            'pharmacareCode',
+            'PharmaCareCode',
+            'PharmacareCode',
+            'code',
+            'Code',
+          ]),
+          name: this.readField(entry, [
+            'name',
+            'Name',
+            'pharmacyName',
+            'PharmacyName',
+          ]),
+          address: this.readField(entry, ['address', 'Address']),
+        };
+
+        const email = this.readOptionalField(entry, ['email', 'Email']);
+        const phone = this.readOptionalField(entry, [
+          'phone',
+          'Phone',
+          'phoneNumber',
+          'PhoneNumber',
+        ]);
+        const fax = this.readOptionalField(entry, [
+          'fax',
+          'Fax',
+          'faxNumber',
+          'FaxNumber',
+        ]);
+
+        if (email !== undefined) {
+          item.email = email;
+        }
+        if (phone !== undefined) {
+          item.phone = phone;
+        }
+        if (fax !== undefined) {
+          item.fax = fax;
+        }
+
+        return item;
+      });
 
       this.parsedPayload = normalized;
       return normalized;
@@ -182,6 +218,20 @@ export class PharmacySyncPage {
       }
     }
     return '';
+  }
+
+  private readOptionalField(
+    obj: Record<string, unknown>,
+    keys: string[],
+  ): string | undefined {
+    for (const key of keys) {
+      const val = obj?.[key];
+      if (val !== undefined && val !== null) {
+        const str = String(val).trim();
+        return str !== '' ? str : undefined;
+      }
+    }
+    return undefined;
   }
 
   private runSync(items: PharmacySyncPayloadItem[], apply: boolean): void {

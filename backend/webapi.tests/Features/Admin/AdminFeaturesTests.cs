@@ -264,6 +264,84 @@ public class AdminFeaturesTests : InMemoryDbTest
     }
 
     [Fact]
+    public async Task PharmacyJsonSync_WhenEmailPhoneFaxOmitted_PreservesExistingFieldsAndCreatesNewWithDefaults()
+    {
+        var existingPharmacy = new Pharmacy
+        {
+            Name = "Existing Pharmacy",
+            Address = "100 Original St",
+            Email = "keepme@pharm.ca",
+            Phone = "250-555-0111",
+            Fax = "250-555-0112",
+            PharmaCareCode = "BC00000301"
+        };
+        this.TestDb.Pharmacies.Add(existingPharmacy);
+        await this.TestDb.SaveChangesAsync();
+
+        var roleSync = A.Fake<IRoleSynchronizationService>();
+        var handler = this.MockDependenciesFor<PharmacyJsonSync.CommandHandler>(roleSync);
+
+        var minimalPayload = new List<PharmacyJsonSync.PharmacyPayloadItem>
+        {
+            new()
+            {
+                PharmaCareCode = "BC00000301",
+                Name = "Existing Pharmacy",
+                Address = "200 Updated St"
+            },
+            new()
+            {
+                PharmaCareCode = "BC00000302",
+                Name = "Minimal New Pharmacy",
+                Address = "300 New St"
+            },
+            new()
+            {
+                PharmaCareCode = "BC00000301"
+            }
+        };
+        // Remove the duplicate test entry above and verify Unchanged when Name & Address already match too
+        minimalPayload.RemoveAt(2);
+
+        var applied = await handler.HandleAsync(new PharmacyJsonSync.Command
+        {
+            Apply = true,
+            Pharmacies = minimalPayload,
+            AdminUsername = "admin@idir"
+        });
+
+        Assert.True(applied.IsSuccess);
+        Assert.Equal(1, applied.Value.CreateCount);
+        Assert.Equal(1, applied.Value.UpdateCount);
+        Assert.Equal(0, applied.Value.InvalidCount);
+
+        // Existing pharmacy updated Address while keeping Email, Phone, and Fax as-is
+        Assert.Equal("200 Updated St", existingPharmacy.Address);
+        Assert.Equal("keepme@pharm.ca", existingPharmacy.Email);
+        Assert.Equal("250-555-0111", existingPharmacy.Phone);
+        Assert.Equal("250-555-0112", existingPharmacy.Fax);
+        Assert.Single(applied.Value.Items.Single(i => i.PharmaCareCode == "BC00000301").Changes);
+
+        // Re-running identical minimal payload reports both as Unchanged (still preserving Email, Phone, Fax)
+        var secondPreview = await handler.HandleAsync(new PharmacyJsonSync.Command
+        {
+            Apply = false,
+            Pharmacies = minimalPayload
+        });
+        Assert.True(secondPreview.IsSuccess);
+        Assert.Equal(0, secondPreview.Value.CreateCount);
+        Assert.Equal(0, secondPreview.Value.UpdateCount);
+        Assert.Equal(2, secondPreview.Value.UnchangedCount);
+
+        var created = this.TestDb.Pharmacies.Single(p => p.PharmaCareCode == "BC00000302");
+        Assert.Equal("Minimal New Pharmacy", created.Name);
+        Assert.Equal("300 New St", created.Address);
+        Assert.Equal(string.Empty, created.Email);
+        Assert.Equal(string.Empty, created.Phone);
+        Assert.Equal(string.Empty, created.Fax);
+    }
+
+    [Fact]
     public async Task PharmacyCreate_RejectsDuplicatePharmaCareCode_AndSyncsManagerRoles()
     {
         var manager = this.TestDb.HasAParty(p =>

@@ -22,7 +22,7 @@ public class PharmacyJsonSync
         public string PharmaCareCode { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Address { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
+        public string? Email { get; set; }
         public string? Phone { get; set; }
         public string? Fax { get; set; }
     }
@@ -106,9 +106,9 @@ public class PharmacyJsonSync
                 var code = NormalizeCode(rawItem.PharmaCareCode);
                 var name = (rawItem.Name ?? string.Empty).Trim();
                 var address = (rawItem.Address ?? string.Empty).Trim();
-                var email = (rawItem.Email ?? string.Empty).Trim();
-                var phone = (rawItem.Phone ?? string.Empty).Trim();
-                var fax = (rawItem.Fax ?? string.Empty).Trim();
+                var email = NormalizeOptionalField(rawItem.Email);
+                var phone = NormalizeOptionalField(rawItem.Phone);
+                var fax = NormalizeOptionalField(rawItem.Fax);
 
                 var validationError = ValidateItem(code, name, address, email, seenCodes);
                 if (validationError != null)
@@ -137,9 +137,9 @@ public class PharmacyJsonSync
                             PharmaCareCode = code,
                             Name = name,
                             Address = address,
-                            Email = email,
-                            Phone = phone,
-                            Fax = fax,
+                            Email = email ?? string.Empty,
+                            Phone = phone ?? string.Empty,
+                            Fax = fax ?? string.Empty,
                             ManagerId = null
                         };
                         this.context.Pharmacies.Add(created);
@@ -178,9 +178,18 @@ public class PharmacyJsonSync
 
                     existing.Name = name;
                     existing.Address = address;
-                    existing.Email = email;
-                    existing.Phone = phone;
-                    existing.Fax = fax;
+                    if (email != null)
+                    {
+                        existing.Email = email;
+                    }
+                    if (phone != null)
+                    {
+                        existing.Phone = phone;
+                    }
+                    if (fax != null)
+                    {
+                        existing.Fax = fax;
+                    }
 
                     if (nameChanged)
                     {
@@ -225,7 +234,10 @@ public class PharmacyJsonSync
         private static string NormalizeCode(string? code)
             => string.IsNullOrWhiteSpace(code) ? string.Empty : code.Trim().ToUpperInvariant();
 
-        private static string? ValidateItem(string code, string name, string address, string email, HashSet<string> seenCodes)
+        private static string? NormalizeOptionalField(string? value)
+            => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        private static string? ValidateItem(string code, string name, string address, string? email, HashSet<string> seenCodes)
         {
             if (string.IsNullOrWhiteSpace(code) || code.Length != 10 || !code.StartsWith("BC", StringComparison.Ordinal))
             {
@@ -247,23 +259,32 @@ public class PharmacyJsonSync
                 return "Address is required.";
             }
 
-            if (string.IsNullOrWhiteSpace(email) || !EmailValidator.IsValid(email))
+            if (email != null && !EmailValidator.IsValid(email))
             {
-                return "A valid Email address is required.";
+                return "Email address must be valid when provided.";
             }
 
             return null;
         }
 
-        private static List<FieldDiff> ComputeDiffs(Pharmacy existing, string name, string address, string email, string phone, string fax)
+        private static List<FieldDiff> ComputeDiffs(Pharmacy existing, string name, string address, string? email, string? phone, string? fax)
         {
             var diffs = new List<FieldDiff>();
 
             AddIfChanged(diffs, "Name", existing.Name, name);
             AddIfChanged(diffs, "Address", existing.Address, address);
-            AddIfChanged(diffs, "Email", existing.Email, email);
-            AddIfChanged(diffs, "Phone", existing.Phone, phone);
-            AddIfChanged(diffs, "Fax", existing.Fax, fax);
+            if (email != null)
+            {
+                AddIfChanged(diffs, "Email", existing.Email, email);
+            }
+            if (phone != null)
+            {
+                AddIfChanged(diffs, "Phone", existing.Phone, phone);
+            }
+            if (fax != null)
+            {
+                AddIfChanged(diffs, "Fax", existing.Fax, fax);
+            }
 
             return diffs;
         }

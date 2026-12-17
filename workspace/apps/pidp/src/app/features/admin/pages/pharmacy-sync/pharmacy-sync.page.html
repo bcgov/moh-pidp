@@ -14,7 +14,9 @@
   </div>
 
   <p class="intro-text">
-    Upload or paste a JSON payload of pharmacies keyed by <code>pharmaCareCode</code>. Run
+    Upload or paste a JSON payload of pharmacies keyed by <code>pharmaCareCode</code> (only
+    <code>pharmaCareCode</code>, <code>name</code>, and <code>address</code> are required; if
+    <code>email</code>, <code>phone</code>, or <code>fax</code> are omitted, existing values are kept as-is). Run
     <strong>Validate &amp; Preview</strong> first to inspect missing pharmacies and field-level differences, then click
     <strong>Apply Changes</strong> to create missing pharmacies (unclaimed) and update changed fields (automatically
     resynchronizing BC Provider Entra <code>Department</code> attributes if a claimed pharmacy's name changes).
@@ -34,7 +36,7 @@
     rows="12"
     [(ngModel)]="jsonText"
     (ngModelChange)="onJsonChanged()"
-    placeholder='[{"pharmaCareCode":"BC00000123","name":"Pharmacy Name","address":"123 St","email":"info@example.ca","phone":"","fax":""}]'>
+    placeholder='[{"pharmaCareCode":"BC00000123","name":"Pharmacy Name","address":"123 St"}]'>
   </textarea>
 
   @if (parseError) {

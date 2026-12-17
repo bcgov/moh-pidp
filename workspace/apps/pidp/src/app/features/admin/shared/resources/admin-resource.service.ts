@@ -80,7 +80,7 @@ export interface PharmacySyncPayloadItem {
   pharmaCareCode: string;
   name: string;
   address: string;
-  email: string;
+  email?: string;
   phone?: string;
   fax?: string;
 }
